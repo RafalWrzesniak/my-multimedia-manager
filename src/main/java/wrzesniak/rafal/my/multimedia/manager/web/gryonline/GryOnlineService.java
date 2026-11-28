@@ -59,9 +59,8 @@ public class GryOnlineService {
     }
 
     private URL getGameImageUrl(Document parsedUrl) {
-        return Optional.ofNullable(parsedUrl.getElementsByClass("S016-box-img-c").first())
-                .map(element -> element.getElementsByTag("img").first())
-                .map(element -> toURL(element.attr("src")))
+        return Optional.of(parsedUrl.getElementsByAttribute("data-pelna").getFirst())
+                .map(element -> toURL(element.attr("data-pelna")))
                 .orElse(null);
     }
 
