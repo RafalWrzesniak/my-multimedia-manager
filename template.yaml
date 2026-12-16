@@ -21,7 +21,7 @@ Resources:
         AddDefaultAuthorizerToCorsPreflight: False
       Cors:
         AllowHeaders: "'*'"
-        AllowMethods: "'GET,POST,PUT,DELETE,OPTION'"
+        AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS'"
         AllowOrigin: "'https://www.my-multimedia-manager.com'"
 
   MyMultimediaManagerLambdaRoleTemplate:
