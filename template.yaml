@@ -23,6 +23,17 @@ Resources:
         AllowHeaders: "'*'"
         AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS'"
         AllowOrigin: "'https://www.my-multimedia-manager.com'"
+      GatewayResponses:
+        DEFAULT_4XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: "'https://www.my-multimedia-manager.com'"
+              Access-Control-Allow-Headers: "'*'"
+        DEFAULT_5XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: "'https://www.my-multimedia-manager.com'"
+              Access-Control-Allow-Headers: "'*'"
 
   MyMultimediaManagerLambdaRoleTemplate:
     Type: 'AWS::IAM::Role'
