@@ -40,9 +40,13 @@ public class DefaultProductService<
 
     public PRODUCT_WITH_USER_DETAILS createFromUrl(URL url, String username) {
         PRODUCT_WITH_USER_DETAILS product = productCreatorService.createProductFromUrl(url, username);
-        Product savedProduct = dynamoDbProductRepository.getRawProductById(url.toString()).orElseThrow();
-        contentListDynamoService.addProductToAllProductsList(SimpleItem.of(savedProduct), contentListType, username);
+        addProductToAllProductsList(url.toString(), username);
         return product;
+    }
+
+    protected void addProductToAllProductsList(String productId, String username) {
+        Product savedProduct = dynamoDbProductRepository.getRawProductById(productId).orElseThrow();
+        contentListDynamoService.addProductToAllProductsList(SimpleItem.of(savedProduct), contentListType, username);
     }
 
     public void addProductToList(String productId, String listId, String username) {

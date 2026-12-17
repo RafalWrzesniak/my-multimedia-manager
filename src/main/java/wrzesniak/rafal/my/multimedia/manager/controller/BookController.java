@@ -1,6 +1,5 @@
 package wrzesniak.rafal.my.multimedia.manager.controller;
 
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import wrzesniak.rafal.my.multimedia.manager.domain.book.BookFacade;
@@ -11,12 +10,9 @@ import wrzesniak.rafal.my.multimedia.manager.domain.book.user.details.BookUserDe
 import wrzesniak.rafal.my.multimedia.manager.domain.book.user.details.BookWithUserDetailsDto;
 import wrzesniak.rafal.my.multimedia.manager.util.JwtTokenDecoder;
 
-import java.util.Optional;
-
 import static wrzesniak.rafal.my.multimedia.manager.util.JwtTokenDecoder.TOKEN_HEADER;
 import static wrzesniak.rafal.my.multimedia.manager.util.StringFunctions.toURL;
 
-@Slf4j
 @Validated
 @CrossOrigin
 @RestController
@@ -38,10 +34,7 @@ public class BookController extends BaseProductController<BookWithUserDetailsDto
                                                     @RequestParam(required = false) String listId,
                                                     @RequestHeader(TOKEN_HEADER) String jwtToken) {
         String username = jwtTokenDecoder.parseUsernameFromAuthorizationHeader(jwtToken);
-        BookWithUserDetailsDto book = bookFacade.createFromUrl(toURL(url), username);
-        bookFacade.setFormatForUserBook(book.lubimyCzytacUrl().toString(), bookFormat, username);
-        Optional.ofNullable(listId).ifPresent(list -> bookFacade.addProductToList(url, list, username));
-        return book;
+        return bookFacade.createBookFromUrl(toURL(url), bookFormat, username, listId);
     }
 
 

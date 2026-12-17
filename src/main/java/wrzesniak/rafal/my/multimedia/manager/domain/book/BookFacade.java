@@ -12,6 +12,9 @@ import wrzesniak.rafal.my.multimedia.manager.domain.content.ContentListDynamoSer
 import wrzesniak.rafal.my.multimedia.manager.domain.dynamodb.DefaultDynamoRepository;
 import wrzesniak.rafal.my.multimedia.manager.domain.product.DefaultProductService;
 
+import java.net.URL;
+import java.util.Optional;
+
 import static wrzesniak.rafal.my.multimedia.manager.domain.content.ContentListType.BOOK_LIST;
 
 @Slf4j
@@ -23,6 +26,14 @@ public class BookFacade extends DefaultProductService<BookWithUserDetailsDto, Bo
                       BookCreatorService bookCreatorService,
                       ContentListDynamoService contentListDynamoService) {
         super(BOOK_LIST, BookListWithUserDetails::of, BookWithUserDetailsDto::fromSimpleItemAndUserDetails, contentListDynamoService, bookCreatorService, bookDynamoRepository);
+    }
+
+    public BookWithUserDetailsDto createBookFromUrl(URL lubimyCzytacUrl, BookFormat bookFormat, String username, String listId) {
+        BookWithUserDetailsDto book = createFromUrl(lubimyCzytacUrl, username);
+        String bookId = book.lubimyCzytacUrl().toString();
+        Optional.ofNullable(bookFormat).ifPresent(format -> setFormatForUserBook(bookId, format, username));
+        Optional.ofNullable(listId).ifPresent(list -> addProductToList(lubimyCzytacUrl.toString(), list, username));
+        return getById(bookId, username).orElse(book);
     }
 
     public void setFormatForUserBook(String bookId, BookFormat bookFormat, String username) {
