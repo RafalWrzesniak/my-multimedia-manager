@@ -3,9 +3,12 @@ package wrzesniak.rafal.my.multimedia.manager.domain.dynamodb;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
+import software.amazon.awssdk.enhanced.dynamodb.Expression;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.enhanced.dynamodb.model.PutItemEnhancedRequest;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 import java.util.List;
 import java.util.Optional;
@@ -44,6 +47,24 @@ public class DynamoDbClientGeneric<TYPE> {
     public void saveItem(TYPE item) {
         log.info("Saving item: {}", item);
         table.putItem(item);
+    }
+
+    public boolean saveItemIfAbsent(TYPE item) {
+        String partitionKeyName = table.tableSchema().tableMetadata().primaryPartitionKey();
+        Expression notExists = Expression.builder()
+                .expression("attribute_not_exists(#pk)")
+                .putExpressionName("#pk", partitionKeyName)
+                .build();
+        try {
+            table.putItem(PutItemEnhancedRequest.builder(table.tableSchema().itemType().rawClass())
+                    .item(item)
+                    .conditionExpression(notExists)
+                    .build());
+            log.info("Saving new item: {}", item);
+            return true;
+        } catch (ConditionalCheckFailedException _) {
+            return false;
+        }
     }
 
     public void updateItem(TYPE item) {

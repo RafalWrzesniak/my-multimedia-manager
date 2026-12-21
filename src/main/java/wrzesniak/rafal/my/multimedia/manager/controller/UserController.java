@@ -32,10 +32,9 @@ public class UserController {
 
 
     @PostMapping("/register")
-    public UserDynamo registerNewUser(@RequestParam String username,
-                                      @RequestParam String preferredUsername,
-                                      @RequestParam String email) {
-        return userService.createNewUser(username, preferredUsername, email);
+    public UserDynamo registerNewUser(@RequestHeader(TOKEN_HEADER) String jwtToken) {
+        JwtTokenDecoder.TokenUser tokenUser = jwtTokenDecoder.parseUserFromAuthorizationHeader(jwtToken);
+        return userService.registerUser(tokenUser.username(), tokenUser.preferredUsername(), tokenUser.email());
     }
 
 }

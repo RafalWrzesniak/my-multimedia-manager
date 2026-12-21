@@ -20,7 +20,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static wrzesniak.rafal.my.multimedia.manager.domain.content.ContentListType.*;
 
@@ -169,5 +172,36 @@ public class UserServiceTest {
         verify(contentListDynamoService, times(1)).getListById("id4", USERNAME);
         verify(contentListDynamoService, times(1)).getListById("id5", USERNAME);
         verifyNoMoreInteractions(contentListDynamoService);
+    }
+
+    @Test
+    void shouldCreateUserAndDefaultListsOnFirstRegistration() {
+        // given
+        when(userDynamoDb.saveItemIfAbsent(any(UserDynamo.class))).thenReturn(true);
+        when(contentListDynamoService.getAllContentLists(USERNAME)).thenReturn(List.of());
+
+        // when
+        UserDynamo user = userService.registerUser(USERNAME, "Preferred", "mail@example.com");
+
+        // then
+        assertEquals(USERNAME, user.getUsername());
+        verify(contentListDynamoService, times(ContentListType.values().length))
+                .createContentList(anyString(), eq(USERNAME), any(ContentListType.class), eq(true));
+    }
+
+    @Test
+    void shouldNotOverwriteAlreadyRegisteredUser() {
+        // given
+        UserDynamo existing = new UserDynamo(USERNAME, "Original", "original@example.com");
+        when(userDynamoDb.saveItemIfAbsent(any(UserDynamo.class))).thenReturn(false);
+        when(userDynamoDb.getItemById(USERNAME)).thenReturn(Optional.of(existing));
+
+        // when
+        UserDynamo user = userService.registerUser(USERNAME, "Attacker", "attacker@example.com");
+
+        // then
+        assertEquals("original@example.com", user.getEmail());
+        verify(userDynamoDb, never()).saveItem(any());
+        verifyNoInteractions(contentListDynamoService);
     }
 }

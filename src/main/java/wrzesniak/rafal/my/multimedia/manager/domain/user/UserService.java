@@ -35,11 +35,17 @@ public class UserService {
     private final ContentListDynamoService contentListDynamoService;
     private final DynamoDbClientGeneric<UserDynamo> userDynamoDb;
 
-    public UserDynamo createNewUser(String username, String preferredUsername, String email) {
+
+    public UserDynamo registerUser(String username, String preferredUsername, String email) {
         UserDynamo user = new UserDynamo(username, preferredUsername, email);
-        userDynamoDb.saveItem(user);
-        createAllContentListForNewUser(username);
-        log.info("New user created successfully: {}, {}", username, preferredUsername);
+        if (!userDynamoDb.saveItemIfAbsent(user)) {
+            log.info("User {} already registered, skipping", username);
+            return userDynamoDb.getItemById(username).orElseThrow(NoSuchUserException::new);
+        }
+        if (contentListDynamoService.getAllContentLists(username).isEmpty()) {
+            createAllContentListForNewUser(username);
+        }
+        log.info("New user created successfully: {}", username);
         return user;
     }
 
