@@ -2,17 +2,34 @@ AWSTemplateFormatVersion: 2010-09-09
 Transform: AWS::Serverless-2016-10-31
 Description: My Multimedia Manager application
 
+Parameters:
+  ReservedConcurrency:
+    Type: Number
+    Default: 5
+    MinValue: 0
+    Description: >-
+      Maximum number of Lambda instances running at once (caps cost of abuse). 0 = no reservation.
+      AWS requires at least 10 unreserved executions in the account, so on accounts with a total limit of 10 set it to 0.
+
+Conditions:
+  HasReservedConcurrency: !Not [!Equals [!Ref ReservedConcurrency, 0]]
+
 Globals:
   Function:
     Runtime: java25
-    MemorySize: 512
-    Timeout: 900
+    MemorySize: 1024
+    Timeout: 30
 
 Resources:
   MyMultimediaManagerApi:
     Type: AWS::Serverless::Api
     Properties:
       StageName: prod
+      MethodSettings:
+        - ResourcePath: '/*'
+          HttpMethod: '*'
+          ThrottlingRateLimit: 20
+          ThrottlingBurstLimit: 40
       Auth:
         DefaultAuthorizer: MyCognitoAuthorizer
         Authorizers:
@@ -81,6 +98,7 @@ Resources:
       Handler: wrzesniak.rafal.my.multimedia.manager.aws.StreamLambdaHandler::handleRequest
       CodeUri: .
       AutoPublishAlias: live
+      ReservedConcurrentExecutions: !If [HasReservedConcurrency, !Ref ReservedConcurrency, !Ref AWS::NoValue]
       SnapStart:
         ApplyOn: PublishedVersions
       Environment:
