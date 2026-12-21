@@ -5,7 +5,7 @@ Description: My Multimedia Manager application
 Parameters:
   ReservedConcurrency:
     Type: Number
-    Default: 5
+    Default: 0
     MinValue: 0
     Description: >-
       Maximum number of Lambda instances running at once (caps cost of abuse). 0 = no reservation.
