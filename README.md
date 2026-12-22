@@ -1,46 +1,46 @@
 # My Multimedia Manager — backend
 
-Backend aplikacji My Multimedia Manager: listy książek, filmów i gier użytkownika. Spring Boot 4 (Java 25) działa jako AWS Lambda za API Gateway. Dane są w DynamoDB, a użytkownicy w Cognito.
+The backend of My Multimedia Manager, which keeps a user's lists of books, movies and games. It is a Spring Boot 4 (Java 25) application running as an AWS Lambda behind API Gateway. Data is stored in DynamoDB and users in Cognito.
 
-Frontend: osobne repozytorium `my-mutlimedia-manager-front` (React + Vite, hostowany na AWS Amplify).
+Frontend: separate repository `my-mutlimedia-manager-front` (React + Vite, hosted on AWS Amplify).
 
-## Architektura
+## Architecture
 
 ```
-Przeglądarka ──ID token──▶ API Gateway (authorizer Cognito) ──▶ Lambda (Spring Boot) ──▶ DynamoDB
-                                                                     │
-                                                                     ├─▶ Cognito (klucze publiczne do weryfikacji tokenów)
-                                                                     ├─▶ Secrets Manager (prod/admin/data)
-                                                                     └─▶ lubimyczytac.pl, filmweb.pl, gry-online.pl (pobieranie danych produktów)
+Browser ──ID token──▶ API Gateway (Cognito authorizer) ──▶ Lambda (Spring Boot) ──▶ DynamoDB
+                                                                │
+                                                                ├─▶ Cognito (public keys to verify tokens)
+                                                                ├─▶ Secrets Manager (prod/admin/data)
+                                                                └─▶ lubimyczytac.pl, filmweb.pl, gry-online.pl (product data)
 ```
 
-- Całą infrastrukturę opisuje `template.yaml` (AWS SAM): API, Lambdę, pulę Cognito, tabele DynamoDB i uprawnienia IAM.
-- Token jest sprawdzany dwa razy: przez authorizer w API Gateway i w samym backendzie (`JwtTokenDecoder`). Backend sprawdza podpis, pulę, klienta aplikacji, typ tokena i ważność.
+- `template.yaml` (AWS SAM) describes the whole infrastructure: the API, the Lambda, the Cognito user pool, the DynamoDB tables and the IAM permissions.
+- Tokens are checked twice: by the authorizer in API Gateway and by the backend itself (`JwtTokenDecoder`). The backend checks the signature, the user pool, the app client, the token type and the expiry.
 
-## Zmienne środowiskowe
+## Environment variables
 
-| Zmienna | Wymagana | Opis |
+| Variable | Required | Description |
 |---|---|---|
-| `SPRING_PROFILES_ACTIVE` | tak | Profil Springa. Wyznacza nazwy tabel DynamoDB: `mmm_<profil>_Users` itd. Na AWS: `prod`. |
-| `COGNITO_USER_POOL_ID` | tak | ID puli użytkowników Cognito, np. `eu-central-1_AbCdEf123`. Służy do sprawdzenia wystawcy tokena i pobrania kluczy publicznych. |
-| `COGNITO_CLIENT_ID` | tak | ID klienta aplikacji (App client) w tej puli. Backend akceptuje tylko tokeny wystawione dla tego klienta. |
-| `APPLICATION_CORS_ALLOWED_ORIGINS` | nie | Adresy frontendu, które mogą wywoływać API, rozdzielone przecinkami. Domyślnie `http://localhost:3000`. Na AWS: `https://www.my-multimedia-manager.com`. |
+| `SPRING_PROFILES_ACTIVE` | yes | Spring profile. Determines the DynamoDB table names: `mmm_<profile>_Users` etc. On AWS: `prod`. |
+| `COGNITO_USER_POOL_ID` | yes | ID of the Cognito user pool, e.g. `eu-central-1_AbCdEf123`. Used to check the token issuer and to fetch the public keys. |
+| `COGNITO_CLIENT_ID` | yes | ID of the app client in that pool. The backend accepts only tokens issued for this client. |
+| `APPLICATION_CORS_ALLOWED_ORIGINS` | no | Comma-separated frontend origins allowed to call the API. Default: `http://localhost:3000`. On AWS: `https://www.my-multimedia-manager.com`. |
 
-Na AWS wszystkie te zmienne ustawia `template.yaml`. `COGNITO_USER_POOL_ID` i `COGNITO_CLIENT_ID` są brane z zasobów zdefiniowanych w tym samym szablonie, więc nie trzeba ich nigdzie wpisywać ręcznie.
+On AWS, `template.yaml` sets all of these. `COGNITO_USER_POOL_ID` and `COGNITO_CLIENT_ID` are taken from resources defined in the same template, so they never need to be entered by hand.
 
-**Bez `COGNITO_USER_POOL_ID` i `COGNITO_CLIENT_ID` aplikacja się uruchomi, ale odrzuci każdy token (401).** W logu pojawi się wtedy:
+**Without `COGNITO_USER_POOL_ID` and `COGNITO_CLIENT_ID` the application starts, but rejects every token (401).** The log then shows:
 
 ```
 Cognito user pool id or client id is not set, every token will be rejected
 ```
 
-Wartości znajdziesz w AWS Console → Cognito → User pools → pula „MyMultimediaManagerUserPool” (User pool ID) → App clients (Client ID). Są to te same wartości co `VITE_USER_POOL_ID` i `VITE_CLIENT_ID` w pliku `.env.local` frontendu.
+You can find the values in AWS Console → Cognito → User pools → pool "MyMultimediaManagerUserPool" (User pool ID) → App clients (Client ID). They are the same values as `VITE_USER_POOL_ID` and `VITE_CLIENT_ID` in the frontend's `.env.local`.
 
-## Uruchomienie lokalne
+## Running locally
 
-Wymagania: JDK 25, Maven, dostęp do AWS (region `eu-central-1`) z uprawnieniami do tabel DynamoDB i sekretu `prod/admin/data`. Dane logowania AWS są brane ze standardowego łańcucha SDK, np. `~/.aws/credentials` albo `aws sso login`.
+Requirements: JDK 25, Maven, and access to AWS (region `eu-central-1`) with permissions for the DynamoDB tables and the `prod/admin/data` secret. AWS credentials come from the standard SDK chain, e.g. `~/.aws/credentials` or `aws sso login`.
 
-1. Ustaw zmienne środowiskowe, w terminalu albo w IntelliJ: Run configuration → Environment variables.
+1. Set the environment variables, in a terminal or in IntelliJ: Run configuration → Environment variables.
 
    ```bash
    export SPRING_PROFILES_ACTIVE=prod
@@ -54,25 +54,24 @@ Wymagania: JDK 25, Maven, dostęp do AWS (region `eu-central-1`) z uprawnieniami
    export COGNITO_CLIENT_ID=<Client ID>
    ```
 
-2. Uruchom klasę `wrzesniak.rafal.my.multimedia.manager.MyMultimediaManagerApplication`. Backend nasłuchuje na `http://localhost:8080`.
-3. Uruchom frontend (`yarn start`, port 3000). Bez ustawionego `VITE_API_URL` wywołuje on `http://localhost:8080`.
+2. Run the class `wrzesniak.rafal.my.multimedia.manager.MyMultimediaManagerApplication`. The backend listens on `http://localhost:8080`.
+3. Start the frontend (`yarn start`, port 3000). Without `VITE_API_URL` set, it calls `http://localhost:8080`.
 
-> **Uwaga:** w `template.yaml` istnieją tylko tabele `mmm_prod_*`, więc lokalnie z profilem `prod` pracujesz na **produkcyjnych danych**.
+> **Note:** `template.yaml` defines only the `mmm_prod_*` tables, so running locally with the `prod` profile works on **production data**.
 
-## Testy
+## Tests
 
 ```bash
 mvn test
 ```
 
-Testy nie potrzebują dostępu do AWS ani prawdziwego Cognito. Tokeny w testach są podpisywane kluczem generowanym w teście.
+The tests need no access to AWS or to a real Cognito user pool. Tokens in tests are signed with a key generated by the test.
 
 ## CI/CD
 
-| Workflow | Kiedy | Co robi |
+| Workflow | When | What it does |
 |---|---|---|
-| `.github/workflows/sam-pipeline.yml` | push na `master` | `sam build` i `sam deploy` stosu `sam-my-multimedia-manager`. Do AWS loguje się przez OIDC (rola `GitHubDeployRole`), bez kluczy w sekretach. |
-| `.github/workflows/test-cron-job.yml` | każdy pull request do `master`, codziennie w nocy, ręcznie | `mvn clean test` |
+| `.github/workflows/sam-pipeline.yml` | push to `master` | `sam build` and `sam deploy` of the `sam-my-multimedia-manager` stack. Signs in to AWS through OIDC (role `GitHubDeployRole`), with no keys stored in secrets. |
+| `.github/workflows/test-cron-job.yml` | every pull request to `master`, nightly, manually | `mvn clean test` |
 
-Dependabot (`.github/dependabot.yml`) raz na kwartał otwiera pull requesty z aktualizacjami zależności Mavena i akcji GitHuba.
-
+Dependabot (`.github/dependabot.yml`) opens pull requests with updates of Maven dependencies and GitHub Actions once a quarter.
