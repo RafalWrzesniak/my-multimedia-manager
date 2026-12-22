@@ -76,4 +76,3 @@ Testy nie potrzebują dostępu do AWS ani prawdziwego Cognito. Tokeny w testach 
 
 Dependabot (`.github/dependabot.yml`) raz na kwartał otwiera pull requesty z aktualizacjami zależności Mavena i akcji GitHuba.
 
-Merge do `master` od razu wdraża zmiany na produkcję, więc przed merge'em sprawdź, czy testy na pull requeście przeszły.
