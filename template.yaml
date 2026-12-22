@@ -163,6 +163,7 @@ Resources:
     Properties:
       ClientName: "MyMultimediaManagerUserPoolClient"
       UserPoolId: !Ref MyCognitoUserPool
+      PreventUserExistenceErrors: ENABLED
 
   MyCognitoUserPoolDomain:
     Type: AWS::Cognito::UserPoolDomain

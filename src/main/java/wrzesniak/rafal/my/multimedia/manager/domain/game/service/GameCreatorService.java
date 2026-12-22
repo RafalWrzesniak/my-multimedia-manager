@@ -13,11 +13,11 @@ import wrzesniak.rafal.my.multimedia.manager.domain.game.user.details.GameWithUs
 import wrzesniak.rafal.my.multimedia.manager.domain.mapper.DtoMapper;
 import wrzesniak.rafal.my.multimedia.manager.domain.product.ProductCreatorService;
 import wrzesniak.rafal.my.multimedia.manager.domain.validation.gryonline.GryOnlineUrl;
+import wrzesniak.rafal.my.multimedia.manager.domain.validation.gryonline.GryOnlineUrlValidator;
 import wrzesniak.rafal.my.multimedia.manager.web.gryonline.GryOnlineService;
 
 import java.net.URL;
 
-@Slf4j
 @Service
 @Validated
 @RequiredArgsConstructor
@@ -28,6 +28,9 @@ public class GameCreatorService implements ProductCreatorService<GameWithUserDet
 
     @Override
     public GameWithUserDetailsDto createProductFromUrl(URL gryOnlineUrl, String username) {
+        if (!new GryOnlineUrlValidator().isValid(gryOnlineUrl, null)) {
+            throw new GameNotCreatedException();
+        }
         return createGameFromUrl(gryOnlineUrl, null, username);
     }
 
