@@ -166,6 +166,11 @@ Resources:
       ClientName: "MyMultimediaManagerUserPoolClient"
       UserPoolId: !Ref MyCognitoUserPool
       PreventUserExistenceErrors: ENABLED
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+      RefreshTokenRotation:
+        Feature: ENABLED
+        RetryGracePeriodSeconds: 30
 
   MyCognitoUserPoolDomain:
     Type: AWS::Cognito::UserPoolDomain
