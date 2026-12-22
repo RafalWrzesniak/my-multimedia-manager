@@ -142,6 +142,7 @@ Resources:
     DeletionPolicy: Retain
     Properties:
       UserPoolName: "MyMultimediaManagerUserPool"
+      UserPoolTier: ESSENTIALS
       DeletionProtection: 'ACTIVE'
       AutoVerifiedAttributes:
         - email
