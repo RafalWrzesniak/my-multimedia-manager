@@ -127,6 +127,8 @@ Resources:
         Variables:
           SPRING_PROFILES_ACTIVE: prod
           APPLICATION_CORS_ALLOWED_ORIGINS: https://www.my-multimedia-manager.com
+          COGNITO_USER_POOL_ID: !Ref MyCognitoUserPool
+          COGNITO_CLIENT_ID: !Ref MyCognitoUserPoolClient
       Events:
         ApiEvents:
           Type: Api

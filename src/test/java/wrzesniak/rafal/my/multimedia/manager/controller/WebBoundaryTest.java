@@ -66,6 +66,16 @@ class WebBoundaryTest {
     }
 
     @Test
+    void shouldAnswer401ForForgedToken() throws Exception {
+        // Header and payload only: what anyone could write by hand, without Cognito's signature.
+        String forged = "eyJhbGciOiJub25lIn0.eyJzdWIiOiJzb21lb25lIn0.";
+        mockMvc.perform(get("/book/list")
+                        .param("listId", "some-list")
+                        .header("Authorization", forged))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void shouldNotPutEmailInLogs() {
         assertFalse(new UserDynamo("sub", "Ala", "ala@example.test").toString().contains("ala@example.test"));
     }

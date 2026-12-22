@@ -9,6 +9,7 @@ import org.springframework.validation.BindException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import wrzesniak.rafal.my.multimedia.manager.domain.error.BasicApplicationException;
+import wrzesniak.rafal.my.multimedia.manager.domain.error.InvalidTokenException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -29,6 +30,16 @@ public class ExceptionHandlerAdvice {
     @ExceptionHandler(BasicApplicationException.class)
     public ResponseEntity<Map<String, Object>> handleValidationException(BasicApplicationException e) {
         return buildResponseEntity(List.of(e.getClass().getSimpleName()));
+    }
+
+    @ExceptionHandler(InvalidTokenException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidToken(InvalidTokenException e) {
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of(
+                        "status", HttpStatus.UNAUTHORIZED.getReasonPhrase(),
+                        "code", HttpStatus.UNAUTHORIZED.value(),
+                        "timestamp", LocalDateTime.now()));
     }
 
     @ExceptionHandler(BindException.class)
