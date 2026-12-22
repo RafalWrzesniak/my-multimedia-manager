@@ -8,6 +8,7 @@ import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.enhanced.dynamodb.model.PutItemEnhancedRequest;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
+import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
 import java.util.List;
@@ -41,6 +42,21 @@ public class DynamoDbClientGeneric<TYPE> {
                     .build()))
                 .items()
                 .stream()
+                .toList();
+    }
+
+    public List<String> findSortKeysByPartitionKey(String partitionKey) {
+        String sortKeyName = table.tableSchema().tableMetadata().primarySortKey()
+                .orElseThrow(() -> new IllegalStateException("Table " + table.tableName() + " has no sort key"));
+        return table.query(QueryEnhancedRequest.builder()
+                        .queryConditional(QueryConditional.keyEqualTo(Key.builder()
+                                .partitionValue(partitionKey)
+                                .build()))
+                        .attributesToProject(sortKeyName)
+                        .build())
+                .items()
+                .stream()
+                .map(item -> table.tableSchema().attributeValue(item, sortKeyName).s())
                 .toList();
     }
 

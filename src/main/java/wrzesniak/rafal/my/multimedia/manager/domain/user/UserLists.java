@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 @Data
 public class UserLists {
@@ -51,6 +52,13 @@ public class UserLists {
             case GameListWithUserDetails gameListWithUserDetails -> gameLists.add(gameListWithUserDetails);
             default -> throw new IllegalStateException("Unexpected value: " + list);
         }
+    }
+
+    public UserLists withListIdsIn(Set<String> listIds) {
+        return new UserLists(
+                bookLists.stream().filter(list -> list != null && listIds.contains(list.getId())).toList(),
+                movieLists.stream().filter(list -> list != null && listIds.contains(list.getId())).toList(),
+                gameLists.stream().filter(list -> list != null && listIds.contains(list.getId())).toList());
     }
 
     public void sortLists() {

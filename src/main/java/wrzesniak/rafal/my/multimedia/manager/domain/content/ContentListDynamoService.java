@@ -7,7 +7,9 @@ import wrzesniak.rafal.my.multimedia.manager.domain.dynamodb.DynamoDbClientGener
 import wrzesniak.rafal.my.multimedia.manager.domain.error.NoListWithSuchIdException;
 import wrzesniak.rafal.my.multimedia.manager.domain.product.SimpleItem;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Slf4j
 @Service
@@ -78,12 +80,13 @@ public class ContentListDynamoService {
         return listClient.findObjectsByPartitionKey(username);
     }
 
+    public Set<String> getListIds(String username) {
+        return new HashSet<>(listClient.findSortKeysByPartitionKey(username));
+    }
+
     public void renameList(String listId, String newListName, String username) {
         ContentListDynamo list = getListById(listId, username);
         listClient.saveItem(list.withListName(newListName));
     }
 
-    public void updateList(ContentListDynamo contentListDynamo) {
-        listClient.updateItem(contentListDynamo);
-    }
 }

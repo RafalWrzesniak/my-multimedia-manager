@@ -63,7 +63,7 @@ public class UserService {
         List<String> removedListIds = new ArrayList<>();
         if(syncFromUiUpToDateOrNewerThanLatestOnServer(syncInfoWrapper.syncInfo(), userDynamo) && syncInfoWrapper.currentLists() != null) {
             log.info("UI has latest data, returning list from UI");
-            return syncInfoWrapper.currentLists();
+            return listsOwnedByUser(syncInfoWrapper.currentLists(), userDynamo.getUsername());
         }
         if(lastSynchronizationContains(userDynamo, syncInfoWrapper.syncInfo()) && requestContainsLists(syncInfoWrapper)) {
             rawLists = fetchOnlyMissingLists(syncInfoWrapper, userDynamo);
@@ -77,7 +77,7 @@ public class UserService {
         log.info("Enriching remaining lists with user details");
         UserLists enrichedLists = enrichRawListsWithUserDetails(rawLists, userDynamo.getUsername());
         log.info("Merging lists");
-        UserLists mergedLists = mergeEnrichedListsWithGivenOnes(syncInfoWrapper, enrichedLists, removedListIds);
+        UserLists mergedLists = mergeEnrichedListsWithGivenOnes(syncInfoWrapper, enrichedLists, removedListIds, userDynamo.getUsername());
         mergedLists.sortLists();
         log.info("Returning {} lists", mergedLists.getAllLists().size());
         return mergedLists;
@@ -92,10 +92,20 @@ public class UserService {
             return false;
         }
         if(noSyncOnServer(userDynamo)) {
-            return true;
+            return false;
         }
         LocalDateTime lastServerTimestamp = userDynamo.getLastSynchronization().getFirst().syncTimestamp();
         return uiSyncTimestamp.isAfter(lastServerTimestamp) || uiSyncTimestamp.equals(lastServerTimestamp);
+    }
+
+    private UserLists listsOwnedByUser(UserLists givenLists, String username) {
+        Set<String> ownedListIds = contentListDynamoService.getListIds(username);
+        UserLists ownedLists = givenLists.withListIdsIn(ownedListIds);
+        int dropped = givenLists.getAllLists().size() - ownedLists.getAllLists().size();
+        if (dropped > 0) {
+            log.warn("Dropped {} lists from the request that do not belong to {}", dropped, username);
+        }
+        return ownedLists;
     }
 
     private boolean requestContainsLists(SyncInfoWrapper syncInfoWrapper) {
@@ -142,19 +152,20 @@ public class UserService {
         return lists;
     }
 
-    private UserLists mergeEnrichedListsWithGivenOnes(SyncInfoWrapper syncInfoWrapper, UserLists fetchedLists, List<String> removedListIds) {
+    private UserLists mergeEnrichedListsWithGivenOnes(SyncInfoWrapper syncInfoWrapper, UserLists fetchedLists, List<String> removedListIds, String username) {
         if(syncInfoWrapper.currentLists() == null || syncInfoWrapper.currentLists().isEmpty()) {
             return fetchedLists;
         }
-        syncInfoWrapper.currentLists().getBookLists().stream()
+        UserLists givenLists = listsOwnedByUser(syncInfoWrapper.currentLists(), username);
+        givenLists.getBookLists().stream()
                 .filter(list -> !fetchedLists.contains(list))
                 .filter(list -> !removedListIds.contains(list.getId()))
                 .forEach(fetchedLists::add);
-          syncInfoWrapper.currentLists().getMovieLists().stream()
+          givenLists.getMovieLists().stream()
                 .filter(list -> !fetchedLists.contains(list))
                 .filter(list -> !removedListIds.contains(list.getId()))
                 .forEach(fetchedLists::add);
-          syncInfoWrapper.currentLists().getGameLists().stream()
+          givenLists.getGameLists().stream()
                 .filter(list -> !fetchedLists.contains(list))
                 .filter(list -> !removedListIds.contains(list.getId()))
                 .forEach(fetchedLists::add);

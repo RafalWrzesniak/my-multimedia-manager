@@ -19,6 +19,7 @@ import wrzesniak.rafal.my.multimedia.manager.domain.movie.user.details.MovieList
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -153,6 +154,7 @@ public class UserServiceTest {
         when(userDynamoDb.getItemById(USERNAME)).thenReturn(Optional.of(USER_DYNAMO));
         when(contentListDynamoService.getListById("id4", USERNAME)).thenReturn(EMPTY_BOOK_LIST);
         when(contentListDynamoService.getListById("id5", USERNAME)).thenReturn(EMPTY_GAME_LIST);
+        when(contentListDynamoService.getListIds(USERNAME)).thenReturn(Set.of("id1", "id2", "id3", "id4", "id5"));
         UserLists userLists = new UserLists(
                 List.of(
                         BookListWithUserDetails.of(EMPTY_BOOK_LIST, null, 0).withId("id1"),
@@ -171,7 +173,54 @@ public class UserServiceTest {
         verify(contentListDynamoService, times(0)).getAllContentLists(anyString());
         verify(contentListDynamoService, times(1)).getListById("id4", USERNAME);
         verify(contentListDynamoService, times(1)).getListById("id5", USERNAME);
+        verify(contentListDynamoService, times(1)).getListIds(USERNAME);
         verifyNoMoreInteractions(contentListDynamoService);
+    }
+
+    @Test
+    void shouldReturnOnlyOwnListsWhenUiHasLatestData() {
+        // given
+        LocalDateTime lastServerSync = LocalDateTime.of(2024, 7, 5, 16, 0);
+        UserDynamo user = new UserDynamo(USERNAME, USERNAME, "mail");
+        user.setLastSynchronization(List.of(new SyncInfo(lastServerSync, List.of("own"))));
+        when(userDynamoDb.getItemById(USERNAME)).thenReturn(Optional.of(user));
+        when(contentListDynamoService.getListIds(USERNAME)).thenReturn(Set.of("own"));
+        UserLists uiLists = new UserLists(
+                List.of(BookListWithUserDetails.of(EMPTY_BOOK_LIST, null, 0).withId("own"),
+                        BookListWithUserDetails.of(EMPTY_BOOK_LIST, null, 0).withId("someone-elses")),
+                List.of(MovieListWithUserDetails.of(EMPTY_MOVIE_LIST, null, 0).withId("someone-elses-2")),
+                List.of());
+
+        // when
+        UserLists result = userService.fetchNeededListData(USERNAME,
+                new SyncInfoWrapper(new SyncInfo(lastServerSync.plusHours(1), List.of()), uiLists));
+
+        // then
+        assertEquals(List.of("own"), result.getBookLists().stream().map(BookListWithUserDetails::getId).toList());
+        assertEquals(List.of(), result.getMovieLists());
+        verify(contentListDynamoService, never()).getAllContentLists(anyString());
+    }
+
+    @Test
+    void shouldFetchFromDbAndIgnoreUiListsWhenUserHasNoSyncOnServer() {
+        // given
+        UserDynamo user = new UserDynamo(USERNAME, USERNAME, "mail");
+        when(userDynamoDb.getItemById(USERNAME)).thenReturn(Optional.of(user));
+        when(contentListDynamoService.getAllContentLists(USERNAME)).thenReturn(List.of(EMPTY_BOOK_LIST, EMPTY_MOVIE_LIST, EMPTY_GAME_LIST));
+        when(contentListDynamoService.getListIds(USERNAME)).thenReturn(Set.of(EMPTY_BOOK_LIST.getListId()));
+        UserLists uiLists = new UserLists(
+                List.of(BookListWithUserDetails.of(EMPTY_BOOK_LIST, null, 0).withId("someone-elses")),
+                List.of(),
+                List.of());
+
+        // when
+        UserLists result = userService.fetchNeededListData(USERNAME,
+                new SyncInfoWrapper(new SyncInfo(LocalDateTime.now(), List.of()), uiLists));
+
+        // then
+        verify(contentListDynamoService, times(1)).getAllContentLists(USERNAME);
+        assertEquals(List.of(), result.getBookLists().stream().map(BookListWithUserDetails::getId)
+                .filter("someone-elses"::equals).toList());
     }
 
     @Test
