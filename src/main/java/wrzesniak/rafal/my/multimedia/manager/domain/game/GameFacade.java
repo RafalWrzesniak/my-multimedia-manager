@@ -33,7 +33,7 @@ public class GameFacade extends DefaultProductService<GameWithUserDetailsDto, Ga
 
     public GameWithUserDetailsDto createGameFromUrl(URL gryOnlineUrl, GamePlatform gamePlatform, String username, String listId) {
         GameWithUserDetailsDto game = gameCreatorService.createGameFromUrl(gryOnlineUrl, gamePlatform, username);
-        addProductToAllProductsList(gryOnlineUrl.toString(), username);
+        addProductToAllProductsList(game.id(), username);
         Optional.ofNullable(listId).ifPresent(list -> addProductToList(game.id(), list, username));
         Optional.ofNullable(gamePlatform).ifPresent(platform -> setPlatformForUserGame(game.gryOnlineUrl().toString(), platform, username));
         return getById(game.id(), username).orElse(game);

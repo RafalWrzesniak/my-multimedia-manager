@@ -1,5 +1,6 @@
 package wrzesniak.rafal.my.multimedia.manager.controller;
 
+import static wrzesniak.rafal.my.multimedia.manager.util.ProductUrls.normalize;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.validation.annotation.Validated;
@@ -39,7 +40,7 @@ public class GameController extends BaseProductController<GameWithUserDetailsDto
                                                        @RequestParam(required = false) String listId,
                                                        @RequestHeader(TOKEN_HEADER) String jwtToken) {
         String username = jwtTokenDecoder.parseUsernameFromAuthorizationHeader(jwtToken);
-        return gameFacade.createGameFromUrl(toURL(url), gamePlatform, username, listId);
+        return gameFacade.createGameFromUrl(normalize(toURL(url)), gamePlatform, username, listId);
     }
 
     @PostMapping("/finishGame")

@@ -1,5 +1,6 @@
 package wrzesniak.rafal.my.multimedia.manager.domain.book.user.details;
 
+import wrzesniak.rafal.my.multimedia.manager.domain.product.ProductWithUserDetails;
 import lombok.Builder;
 import wrzesniak.rafal.my.multimedia.manager.domain.book.objects.BookDynamo;
 import wrzesniak.rafal.my.multimedia.manager.domain.book.objects.BookFormat;
@@ -27,7 +28,7 @@ public record BookWithUserDetailsDto(String id,
                                      LocalDateTime updatedOn,
                                      Series series,
                                      LocalDate readOn,
-                                     String webImageUrl) {
+                                     String webImageUrl) implements ProductWithUserDetails {
 
     public static BookWithUserDetailsDto of(BookDynamo bookDynamo, BookUserDetailsDynamo bookUserDetailsDynamo) {
         return BookWithUserDetailsDto.builder()

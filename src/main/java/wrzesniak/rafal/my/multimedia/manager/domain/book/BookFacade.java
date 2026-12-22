@@ -32,7 +32,7 @@ public class BookFacade extends DefaultProductService<BookWithUserDetailsDto, Bo
         BookWithUserDetailsDto book = createFromUrl(lubimyCzytacUrl, username);
         String bookId = book.lubimyCzytacUrl().toString();
         Optional.ofNullable(bookFormat).ifPresent(format -> setFormatForUserBook(bookId, format, username));
-        Optional.ofNullable(listId).ifPresent(list -> addProductToList(lubimyCzytacUrl.toString(), list, username));
+        Optional.ofNullable(listId).ifPresent(list -> addProductToList(bookId, list, username));
         return getById(bookId, username).orElse(book);
     }
 

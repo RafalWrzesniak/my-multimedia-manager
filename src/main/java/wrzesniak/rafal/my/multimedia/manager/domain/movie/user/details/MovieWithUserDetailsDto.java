@@ -1,5 +1,6 @@
 package wrzesniak.rafal.my.multimedia.manager.domain.movie.user.details;
 
+import wrzesniak.rafal.my.multimedia.manager.domain.product.ProductWithUserDetails;
 import lombok.Builder;
 import lombok.With;
 import wrzesniak.rafal.my.multimedia.manager.domain.movie.objects.MovieDynamo;
@@ -30,7 +31,7 @@ public record MovieWithUserDetailsDto(String id,
                                       LocalDateTime updatedOn,
                                       LocalDate watchedOn,
                                       String webImageUrl,
-                                      SeriesInfo seriesInfo) {
+                                      SeriesInfo seriesInfo) implements ProductWithUserDetails {
 
     public static MovieWithUserDetailsDto of(MovieDynamo movieDynamo, MovieUserDetailsDynamo movieUserDetailsDynamo) {
         return MovieWithUserDetailsDto.builder()

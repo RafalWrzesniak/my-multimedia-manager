@@ -1,6 +1,8 @@
 package wrzesniak.rafal.my.multimedia.manager.controller;
 
 
+import static wrzesniak.rafal.my.multimedia.manager.util.ProductUrls.normalize;
+import wrzesniak.rafal.my.multimedia.manager.domain.product.ProductWithUserDetails;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -24,7 +26,7 @@ import static wrzesniak.rafal.my.multimedia.manager.util.StringFunctions.toURL;
 
 @RequiredArgsConstructor
 public abstract class BaseProductController<
-        PRODUCT_WITH_USER_DETAILS,
+        PRODUCT_WITH_USER_DETAILS extends ProductWithUserDetails,
         PRODUCT_USER_DETAILS extends ProductUserDetailsAbstract<PRODUCT_USER_DETAILS>,
         LIST_DETAILED_PRODUCTS,
         PRODUCT extends Product> {
@@ -40,8 +42,8 @@ public abstract class BaseProductController<
                                                           @RequestParam(required = false) @Size(min = 3, max = 50) String listId,
                                                           @RequestHeader(TOKEN_HEADER) String jwtToken) {
         String username = jwtTokenDecoder.parseUsernameFromAuthorizationHeader(jwtToken);
-        PRODUCT_WITH_USER_DETAILS product = defaultProductService.createFromUrl(toURL(url), username);
-        Optional.ofNullable(listId).ifPresent(listName -> defaultProductService.addProductToList(toURL(url).toString(), listName, username));
+        PRODUCT_WITH_USER_DETAILS product = defaultProductService.createFromUrl(normalize(toURL(url)), username);
+        Optional.ofNullable(listId).ifPresent(listName -> defaultProductService.addProductToList(product.id(), listName, username));
         return product;
     }
 

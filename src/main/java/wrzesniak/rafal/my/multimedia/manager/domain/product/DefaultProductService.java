@@ -25,7 +25,7 @@ import static wrzesniak.rafal.my.multimedia.manager.domain.content.ContentListTy
 @Slf4j
 @RequiredArgsConstructor
 public class DefaultProductService<
-        PRODUCT_WITH_USER_DETAILS,
+        PRODUCT_WITH_USER_DETAILS extends ProductWithUserDetails,
         PRODUCT_USER_DETAILS extends ProductUserDetailsAbstract<PRODUCT_USER_DETAILS>,
         LIST_DETAILED_PRODUCTS,
         PRODUCT extends Product> {
@@ -40,7 +40,7 @@ public class DefaultProductService<
 
     public PRODUCT_WITH_USER_DETAILS createFromUrl(URL url, String username) {
         PRODUCT_WITH_USER_DETAILS product = productCreatorService.createProductFromUrl(url, username);
-        addProductToAllProductsList(url.toString(), username);
+        addProductToAllProductsList(product.id(), username);
         return product;
     }
 

@@ -1,5 +1,6 @@
 package wrzesniak.rafal.my.multimedia.manager.web.gryonline;
 
+import wrzesniak.rafal.my.multimedia.manager.util.ProductUrls;
 import dev.failsafe.Failsafe;
 import dev.failsafe.RetryPolicy;
 import lombok.RequiredArgsConstructor;
@@ -53,6 +54,7 @@ public class GryOnlineService {
         }
         LocalDate releaseDate = getDateReleaseDateForPlatform(parsedUrl.get(), platform);
         gameDto.setReleaseDate(releaseDate);
+        gameDto.setUrl(ProductUrls.canonical(parsedUrl.get(), gryOnlineUrl));
         Optional.ofNullable(getGameImageUrl(parsedUrl.get())).ifPresent(gameDto::setImage);
         log.info("Created GameDto: {}", gameDto);
         return Optional.of(gameDto);

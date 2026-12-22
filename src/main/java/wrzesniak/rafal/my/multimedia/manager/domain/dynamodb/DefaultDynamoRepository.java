@@ -1,5 +1,6 @@
 package wrzesniak.rafal.my.multimedia.manager.domain.dynamodb;
 
+import wrzesniak.rafal.my.multimedia.manager.domain.product.ProductWithUserDetails;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import wrzesniak.rafal.my.multimedia.manager.domain.product.Product;
@@ -13,7 +14,7 @@ import java.util.function.BiFunction;
 @Slf4j
 @RequiredArgsConstructor
 public class DefaultDynamoRepository<
-        PRODUCT_WITH_USER_DETAILS,
+        PRODUCT_WITH_USER_DETAILS extends ProductWithUserDetails,
         PRODUCT_USER_DETAILS extends ProductUserDetailsAbstract<PRODUCT_USER_DETAILS>,
         PRODUCT extends Product> {
 

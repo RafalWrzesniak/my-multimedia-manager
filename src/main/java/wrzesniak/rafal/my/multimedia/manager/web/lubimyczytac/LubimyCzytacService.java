@@ -1,5 +1,6 @@
 package wrzesniak.rafal.my.multimedia.manager.web.lubimyczytac;
 
+import wrzesniak.rafal.my.multimedia.manager.util.ProductUrls;
 import dev.failsafe.Failsafe;
 import dev.failsafe.RetryPolicy;
 import lombok.RequiredArgsConstructor;
@@ -63,7 +64,7 @@ public class LubimyCzytacService {
     }
 
     private BookDto enrichDtoWithAdditionalData(BookDto bookDto, URL lubimyCzytacBookUrl, Document parsedUrl) {
-        bookDto.setUrl(lubimyCzytacBookUrl.toString());
+        bookDto.setUrl(ProductUrls.canonical(parsedUrl, lubimyCzytacBookUrl).toString());
         bookDto.setDescription(parseDescription(parsedUrl));
         bookDto.setPublisher(parsePublisher(parsedUrl));
         parseOriginalDatePublished(parsedUrl).ifPresent(bookDto::setDatePublished);

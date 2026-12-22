@@ -1,5 +1,6 @@
 package wrzesniak.rafal.my.multimedia.manager.controller;
 
+import static wrzesniak.rafal.my.multimedia.manager.util.ProductUrls.normalize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import wrzesniak.rafal.my.multimedia.manager.domain.book.BookFacade;
@@ -33,7 +34,7 @@ public class BookController extends BaseProductController<BookWithUserDetailsDto
                                                     @RequestParam(required = false) String listId,
                                                     @RequestHeader(TOKEN_HEADER) String jwtToken) {
         String username = jwtTokenDecoder.parseUsernameFromAuthorizationHeader(jwtToken);
-        return bookFacade.createBookFromUrl(toURL(url), bookFormat, username, listId);
+        return bookFacade.createBookFromUrl(normalize(toURL(url)), bookFormat, username, listId);
     }
 
 

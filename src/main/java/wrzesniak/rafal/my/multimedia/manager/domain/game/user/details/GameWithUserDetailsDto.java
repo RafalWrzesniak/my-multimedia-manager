@@ -1,5 +1,6 @@
 package wrzesniak.rafal.my.multimedia.manager.domain.game.user.details;
 
+import wrzesniak.rafal.my.multimedia.manager.domain.product.ProductWithUserDetails;
 import lombok.Builder;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.objects.GameDynamo;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.objects.GamePlatform;
@@ -31,7 +32,7 @@ public record GameWithUserDetailsDto(String id,
                                      GamePlatform userGamePlatform,
                                      LocalDate finishedOn,
                                      Integer playedHours,
-                                     String webImageUrl) {
+                                     String webImageUrl) implements ProductWithUserDetails {
 
     public static GameWithUserDetailsDto of(GameDynamo game, GameUserDetailsDynamo gameUserDetailsDynamo) {
         return GameWithUserDetailsDto.builder()

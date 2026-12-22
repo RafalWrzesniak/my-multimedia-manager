@@ -1,5 +1,6 @@
 package wrzesniak.rafal.my.multimedia.manager.web.filmweb;
 
+import wrzesniak.rafal.my.multimedia.manager.util.ProductUrls;
 import dev.failsafe.Failsafe;
 import dev.failsafe.RetryPolicy;
 import lombok.RequiredArgsConstructor;
@@ -55,7 +56,7 @@ public class FilmwebMovieCreator {
 
         return MovieDynamo.builder()
                 .title(firstNotEmpty(parseTitle(document), parsePolishTitle(document)))
-                .filmwebUrl(filmwebUrl)
+                .filmwebUrl(ProductUrls.canonical(document, filmwebUrl))
                 .polishTitle(parsePolishTitle(document))
                 .releaseDate(parseReleaseDate(document))
                 .runtimeMins(parseDuration(document))
