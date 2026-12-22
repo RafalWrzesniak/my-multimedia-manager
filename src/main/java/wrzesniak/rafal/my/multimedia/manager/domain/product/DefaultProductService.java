@@ -74,8 +74,11 @@ public class DefaultProductService<
         return product.map(prod -> dynamoDbProductRepository.mergeProductWithDetails(prod, productUserDetails));
     }
 
-    public LIST_DETAILED_PRODUCTS findListProductsWithRequest(String listId, String propertyName, String propertyValue, SimplePageRequest pageRequest, String username) {
+    public LIST_DETAILED_PRODUCTS findListProductsWithRequest(String listId, String requestedPropertyName, String requestedPropertyValue, SimplePageRequest pageRequest, String username) {
         ContentListDynamo list = contentListDynamoService.getListById(listId, username);
+        boolean filtering = requestedPropertyName != null && requestedPropertyValue != null && !requestedPropertyValue.isBlank();
+        String propertyName = filtering ? requestedPropertyName : null;
+        String propertyValue = filtering ? requestedPropertyValue : null;
         List<PRODUCT_WITH_USER_DETAILS> foundProducts;
         if(("title".equals(propertyName) && !list.getContentListType().equals(MOVIE_LIST)) || "polishTitle".equals(propertyName)) {
             foundProducts = list.getItems().stream()

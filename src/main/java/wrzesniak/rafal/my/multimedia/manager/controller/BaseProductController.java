@@ -1,6 +1,8 @@
 package wrzesniak.rafal.my.multimedia.manager.controller;
 
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +30,7 @@ public abstract class BaseProductController<
         PRODUCT extends Product> {
 
     public static final String PAGE_SIZE = "36";
+    public static final long MAX_PAGE_SIZE = 100;
 
     private final DefaultProductService<PRODUCT_WITH_USER_DETAILS, PRODUCT_USER_DETAILS, LIST_DETAILED_PRODUCTS, PRODUCT> defaultProductService;
     private final JwtTokenDecoder jwtTokenDecoder;
@@ -50,7 +53,7 @@ public abstract class BaseProductController<
     }
 
     @GetMapping("/lastFinished")
-    public List<PRODUCT_WITH_USER_DETAILS> findRecentlyFinishedProducts(@RequestParam(defaultValue = "30") Integer numberOfPositions,
+    public List<PRODUCT_WITH_USER_DETAILS> findRecentlyFinishedProducts(@RequestParam(defaultValue = "30") @Positive @Max(MAX_PAGE_SIZE) Integer numberOfPositions,
                                                                         @RequestParam String productType,
                                                                         @RequestHeader(TOKEN_HEADER) String jwtToken) {
         String username = jwtTokenDecoder.parseUsernameFromAuthorizationHeader(jwtToken);
@@ -69,8 +72,8 @@ public abstract class BaseProductController<
     public LIST_DETAILED_PRODUCTS findProductListById(@RequestParam String listId,
                                                       @RequestParam(required = false) String propertyName,
                                                       @RequestParam(required = false) @Size(min = 2, max = 15) String value,
-                                                      @RequestParam(defaultValue = "0") @PositiveOrZero Integer page,
-                                                      @RequestParam(defaultValue = PAGE_SIZE) @PositiveOrZero Integer pageSize,
+                                                      @RequestParam(defaultValue = "0") @PositiveOrZero @Max(10_000) Integer page,
+                                                      @RequestParam(defaultValue = PAGE_SIZE) @Positive @Max(MAX_PAGE_SIZE) Integer pageSize,
                                                       @RequestParam(defaultValue = "id") @Size(min = 2, max = 20) String sortKey,
                                                       @RequestParam(defaultValue = "ASC") String direction,
                                                       @RequestHeader(TOKEN_HEADER) String jwtToken) {

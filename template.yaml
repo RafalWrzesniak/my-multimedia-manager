@@ -37,7 +37,7 @@ Resources:
             UserPoolArn: !GetAtt MyCognitoUserPool.Arn
         AddDefaultAuthorizerToCorsPreflight: False
       Cors:
-        AllowHeaders: "'*'"
+        AllowHeaders: "'Authorization,Content-Type'"
         AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS'"
         AllowOrigin: "'https://www.my-multimedia-manager.com'"
       GatewayResponses:
@@ -105,6 +105,12 @@ Resources:
                 # The function's own log group: /aws/lambda/<stack name>-MyMultimediaManagerFunct-<suffix>
                 Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${AWS::StackName}-*'
 
+  MyMultimediaManagerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-function'
+      RetentionInDays: 30
+
   MyMultimediaManagerFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -115,9 +121,12 @@ Resources:
       ReservedConcurrentExecutions: !If [HasReservedConcurrency, !Ref ReservedConcurrency, !Ref AWS::NoValue]
       SnapStart:
         ApplyOn: PublishedVersions
+      LoggingConfig:
+        LogGroup: !Ref MyMultimediaManagerLogGroup
       Environment:
         Variables:
           SPRING_PROFILES_ACTIVE: prod
+          APPLICATION_CORS_ALLOWED_ORIGINS: https://www.my-multimedia-manager.com
       Events:
         ApiEvents:
           Type: Api

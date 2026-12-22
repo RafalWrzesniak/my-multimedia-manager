@@ -7,6 +7,9 @@ spring:
     allow-bean-definition-overriding: true
 
 application:
+  cors:
+    # Overridden on AWS by the APPLICATION_CORS_ALLOWED_ORIGINS variable in template.yaml.
+    allowed-origins: http://localhost:3000
   filmweb:
     link:
       url: https://www.filmweb.pl
@@ -45,15 +48,6 @@ server:
     session:
       tracking-modes: COOKIE
 
-logging:
-  level:
-    org:
-      springframework:
-        expression: DEBUG
-        web:
-          filter:
-            CommonsRequestLoggingFilter: DEBUG
-
-spring.web.error.include-message: always
+spring.web.error.include-message: never
 
 spring.web.error.include-stacktrace: never

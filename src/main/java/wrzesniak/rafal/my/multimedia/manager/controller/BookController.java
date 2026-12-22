@@ -14,7 +14,6 @@ import static wrzesniak.rafal.my.multimedia.manager.util.JwtTokenDecoder.TOKEN_H
 import static wrzesniak.rafal.my.multimedia.manager.util.StringFunctions.toURL;
 
 @Validated
-@CrossOrigin
 @RestController
 @RequestMapping("book")
 public class BookController extends BaseProductController<BookWithUserDetailsDto, BookUserDetailsDynamo, BookListWithUserDetails, BookDynamo> {

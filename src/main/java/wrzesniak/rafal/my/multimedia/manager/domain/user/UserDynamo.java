@@ -20,6 +20,7 @@ public class UserDynamo {
 
     private String username;
     private String preferredUsername;
+    @ToString.Exclude
     private String email;
     private LocalDateTime createdOn;
     @ToString.Exclude

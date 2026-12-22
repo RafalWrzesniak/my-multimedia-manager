@@ -1,15 +1,12 @@
 package wrzesniak.rafal.my.multimedia.manager.controller;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 import wrzesniak.rafal.my.multimedia.manager.domain.user.*;
 import wrzesniak.rafal.my.multimedia.manager.util.JwtTokenDecoder;
 
 import static wrzesniak.rafal.my.multimedia.manager.util.JwtTokenDecoder.TOKEN_HEADER;
 
-@Slf4j
-@CrossOrigin
 @RestController
 @RequestMapping("user")
 @RequiredArgsConstructor
