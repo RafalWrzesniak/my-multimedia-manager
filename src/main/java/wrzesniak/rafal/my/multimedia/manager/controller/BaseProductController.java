@@ -81,10 +81,7 @@ public abstract class BaseProductController<
                                                       @RequestHeader(TOKEN_HEADER) String jwtToken) {
         SimplePageRequest pageRequest = new SimplePageRequest(page, pageSize, sortKey, direction);
         String username = jwtTokenDecoder.parseUsernameFromAuthorizationHeader(jwtToken);
-        String refactoredValue = Optional.ofNullable(value)
-                .map(s -> s.replaceAll("[^a-zA-Z0-9 ]", ""))
-                .orElse(null);
-        return defaultProductService.findListProductsWithRequest(listId, propertyName, refactoredValue, pageRequest, username);
+        return defaultProductService.findListProductsWithRequest(listId, propertyName, value, pageRequest, username);
     }
 
     @PostMapping("/list")

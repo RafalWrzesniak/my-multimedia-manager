@@ -39,7 +39,7 @@ public class ContentListDynamo {
     }
 
     public boolean addItem(SimpleItem simpleItem) {
-        boolean isNotOnList = items.stream().noneMatch(item -> item.equals(simpleItem));
+        boolean isNotOnList = !contains(simpleItem.getId());
         if(isNotOnList) {
             items.add(simpleItem);
             return true;
@@ -48,10 +48,7 @@ public class ContentListDynamo {
     }
 
     public void removeItem(String itemId) {
-        items.stream()
-            .filter(item -> item.getId().equals(itemId))
-            .findFirst()
-            .ifPresent(items::remove);
+        items.removeIf(item -> item.getId().equals(itemId));
     }
 
     @DynamoDbPartitionKey

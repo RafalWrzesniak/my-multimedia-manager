@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 import java.net.URL;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.Set;
 
 @Data
@@ -34,7 +35,7 @@ public class GameDynamo implements Product {
     private String publisher;
     private Set<PlayMode> playModes;
     private Set<GamePlatform> gamePlatform;
-    private Set<String> genreList;
+    private Set<String> genreList = new HashSet<>();
     private LocalDate releaseDate;
     private String webImageUrl;
     private LocalDateTime createdOn;

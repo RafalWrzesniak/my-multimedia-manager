@@ -1,13 +1,23 @@
 package wrzesniak.rafal.my.multimedia.manager.domain.game.objects;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import lombok.Getter;
+
+import java.util.Arrays;
 
 public enum GamePlatform {
 
-    PC,
-    PS3, PS4, PS5,
-    XBOX_ONE, XSX, XBOX_360,
-    Switch, Switch2;
+    PC("PC Windows"),
+    PS3("PlayStation 3"), PS4("PlayStation 4"), PS5("PlayStation 5"),
+    XBOX_ONE("Xbox One"), XSX("Xbox Series X/S"), XBOX_360("Xbox 360"),
+    Switch("Switch"), Switch2("Switch 2");
+
+    @Getter
+    private final String alternateName;
+
+    GamePlatform(String alternateName) {
+        this.alternateName = alternateName;
+    }
 
     @JsonCreator
     public static GamePlatform fromString(String value) {
@@ -35,6 +45,12 @@ public enum GamePlatform {
         if(value.equalsIgnoreCase("Playstation 5")) {
             return PS5;
         }
-        return GamePlatform.valueOf(value);
+        if("Nintendo Switch".equalsIgnoreCase(value)) {
+            return Switch;
+        }
+        return Arrays.stream(values())
+                .filter(platform -> platform.name().equalsIgnoreCase(value) || platform.alternateName.equalsIgnoreCase(value))
+                .findFirst()
+                .orElse(null);
     }
 }

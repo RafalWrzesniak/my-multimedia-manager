@@ -33,6 +33,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import static wrzesniak.rafal.my.multimedia.manager.domain.mapper.DtoMapper.nullIfEmpty;
 import static wrzesniak.rafal.my.multimedia.manager.util.StringFunctions.firstNotEmpty;
 
 
@@ -62,8 +63,8 @@ public class FilmwebMovieCreator {
                 .runtimeMins(parseDuration(document))
                 .rating(BigDecimal.valueOf(parseRating(document)))
                 .ratingVotes(parseRatingCount(document))
-                .genreList(parseGenres(document))
-                .countryList(parseCountries(document))
+                .genreList(nullIfEmpty(parseGenres(document)))
+                .countryList(nullIfEmpty(parseCountries(document)))
                 .plotLocal(parseDescription(document))
                 .webImageUrl(parseImage(document))
                 .createdOn(LocalDateTime.now())
@@ -85,8 +86,7 @@ public class FilmwebMovieCreator {
             return LocalDate.parse(document.getElementsByAttributeValue(ITEMPROP, "datePublished").first().attr("content"), DateTimeFormatter.ofPattern("d.MM.yyyy"));
         } catch(DateTimeParseException _) {
             String foundStringDate = document.getElementsByAttributeValue(ITEMPROP, "datePublished").text();
-            Locale.setDefault(Locale.of("pl", "PL"));
-            return LocalDate.parse(foundStringDate.substring(0, StringFunctions.findLastDigitIndexBeforeComma(foundStringDate)+1), DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG));
+            return LocalDate.parse(foundStringDate.substring(0, StringFunctions.findLastDigitIndexBeforeComma(foundStringDate)+1), DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.of("pl", "PL")));
         } catch (NullPointerException _) {
             Elements keywords = document.getElementsByAttributeValueContaining(CLASS, "filmInfo__group");
             String globalPremiereDateString = "globalPremiereDate";

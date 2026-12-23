@@ -19,6 +19,7 @@ import wrzesniak.rafal.my.multimedia.manager.web.WebOperations;
 import java.net.URL;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
@@ -45,6 +46,10 @@ public class GryOnlineService {
         String data = Optional.ofNullable(dataElement)
                 .map(Element::data)
                 .orElse(null);
+        if(data == null) {
+            log.warn("Could not find game data on {}", gryOnlineUrl);
+            return Optional.empty();
+        }
         GameDto gameDto;
         try {
             gameDto = objectMapper.readValue(data, GameDtoWrapper.class).about();
@@ -61,7 +66,7 @@ public class GryOnlineService {
     }
 
     private URL getGameImageUrl(Document parsedUrl) {
-        return Optional.of(parsedUrl.getElementsByAttribute("data-pelna").getFirst())
+        return Optional.ofNullable(parsedUrl.getElementsByAttribute("data-pelna").first())
                 .map(element -> toURL(element.attr("data-pelna")))
                 .orElse(null);
     }
@@ -73,8 +78,18 @@ public class GryOnlineService {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.of("pl"));
         return stringDate
                 .map(dateString -> dateString.contains(" za ") ? dateString.substring(0, dateString.indexOf(" za ")) : dateString)
-                .map(dateString -> LocalDate.parse(dateString, formatter))
+                .flatMap(dateString -> parseDate(dateString, formatter))
                 .orElse(null);
+    }
+
+    // Unreleased games have only a year or a quarter here.
+    private Optional<LocalDate> parseDate(String dateString, DateTimeFormatter formatter) {
+        try {
+            return Optional.of(LocalDate.parse(dateString, formatter));
+        } catch (DateTimeParseException _) {
+            log.info("Release date `{}` is not a full date, skipping it", dateString);
+            return Optional.empty();
+        }
     }
 
     private Optional<String> buildStringDateFromElement(Element element) {
@@ -88,10 +103,8 @@ public class GryOnlineService {
             return premiereElements.first();
         }
         return premiereElements.stream()
-                .filter(element -> {
-                    Element element1 = element.getElementsByTag("p").first();
-                    return element1 != null && element1.text().contains(platform.name());
-                })
+                .filter(element -> element.getElementsByAttribute("alt").stream()
+                        .anyMatch(icon -> platform == GamePlatform.fromString(icon.attr("alt"))))
                 .findFirst()
                 .orElse(premiereElements.first());
     }

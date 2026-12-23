@@ -55,7 +55,7 @@ class GryOnlineServiceTest {
     @Test
     public void shouldCreateIndianaJonesEntryFromUrl() {
         // when
-        Optional<GameDto> gameDtoFromUrl = gryOnlineService.createGameDtoFromUrl(INDIANA_JONES_GAME_URL, PC);
+        Optional<GameDto> gameDtoFromUrl = gryOnlineService.createGameDtoFromUrl(INDIANA_JONES_GAME_URL, PS5);
 
         // then
         assertEquals(INDIANA_JONES_DTO, gameDtoFromUrl.get());
@@ -87,7 +87,7 @@ class GryOnlineServiceTest {
                 .playMode(List.of(SinglePlayer))
                 .gamePlatform(List.of(PC, XSX, PS5, Switch2))
                 .author(new Author("MachineGames"))
-                .releaseDate(LocalDate.of(2024, 12, 9))
+                .releaseDate(LocalDate.of(2025, 4, 17))
                 .build();
     }
 }

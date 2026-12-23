@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import wrzesniak.rafal.my.multimedia.manager.domain.dynamodb.DynamoDbClientGeneric;
+import wrzesniak.rafal.my.multimedia.manager.domain.error.CannotRemoveAllProductsListException;
 import wrzesniak.rafal.my.multimedia.manager.domain.error.NoListWithSuchIdException;
 import wrzesniak.rafal.my.multimedia.manager.domain.product.SimpleItem;
 
@@ -57,7 +58,11 @@ public class ContentListDynamoService {
     }
 
     public void removeContentList(String listId, String username) {
-        log.info("Removing list: {}", getListById(listId, username));
+        ContentListDynamo list = getListById(listId, username);
+        if(list.isAllContentList()) {
+            throw new CannotRemoveAllProductsListException();
+        }
+        log.info("Removing list: {}", list);
         listClient.removeItem(username, listId);
     }
 
@@ -73,7 +78,7 @@ public class ContentListDynamoService {
                 .filter(list -> contentListType.equals(list.getContentListType()))
                 .filter(ContentListDynamo::isAllContentList)
                 .findFirst()
-                .orElseThrow();
+                .orElseThrow(NoListWithSuchIdException::new);
     }
 
     public List<ContentListDynamo> getAllContentLists(String username) {

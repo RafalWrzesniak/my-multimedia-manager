@@ -7,6 +7,7 @@ import wrzesniak.rafal.my.multimedia.manager.domain.content.ContentListDynamo;
 import wrzesniak.rafal.my.multimedia.manager.domain.content.ContentListDynamoService;
 import wrzesniak.rafal.my.multimedia.manager.domain.content.ContentListType;
 import wrzesniak.rafal.my.multimedia.manager.domain.dynamodb.DefaultDynamoRepository;
+import wrzesniak.rafal.my.multimedia.manager.domain.error.ProductNotFoundException;
 import wrzesniak.rafal.my.multimedia.manager.util.SimplePageRequest;
 import wrzesniak.rafal.my.multimedia.manager.util.TriFunction;
 
@@ -45,12 +46,12 @@ public class DefaultProductService<
     }
 
     protected void addProductToAllProductsList(String productId, String username) {
-        Product savedProduct = dynamoDbProductRepository.getRawProductById(productId).orElseThrow();
+        Product savedProduct = dynamoDbProductRepository.getRawProductById(productId).orElseThrow(ProductNotFoundException::new);
         contentListDynamoService.addProductToAllProductsList(SimpleItem.of(savedProduct), contentListType, username);
     }
 
     public void addProductToList(String productId, String listId, String username) {
-        Product product = dynamoDbProductRepository.getRawProductById(productId).orElseThrow();
+        Product product = dynamoDbProductRepository.getRawProductById(productId).orElseThrow(ProductNotFoundException::new);
         contentListDynamoService.addProductToList(SimpleItem.of(product), listId, username);
     }
 
@@ -150,6 +151,9 @@ public class DefaultProductService<
         try {
             Field field = obj1.getClass().getDeclaredField(pageRequest.sortKey());
             field.setAccessible(true);
+            if(!isSortable(field.getType())) {
+                return 0;
+            }
             Comparable value1 = (Comparable) field.get(obj1);
             Comparable value2 = (Comparable) field.get(obj2);
             if(value1 == null && value2 == null) {
@@ -164,6 +168,10 @@ public class DefaultProductService<
         } catch (NoSuchFieldException | IllegalAccessException | NullPointerException _) {
             return 0;
         }
+    }
+
+    private boolean isSortable(Class<?> type) {
+        return type.isPrimitive() || Comparable.class.isAssignableFrom(type);
     }
 
     public List<PRODUCT_WITH_USER_DETAILS> getAllProductsForList(String listId, String username) {

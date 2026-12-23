@@ -1,10 +1,11 @@
 package wrzesniak.rafal.my.multimedia.manager.controller;
 
 import static wrzesniak.rafal.my.multimedia.manager.util.ProductUrls.normalize;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.GameFacade;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.objects.GameDynamo;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.objects.GamePlatform;
@@ -19,7 +20,6 @@ import java.util.Optional;
 import static wrzesniak.rafal.my.multimedia.manager.util.JwtTokenDecoder.TOKEN_HEADER;
 import static wrzesniak.rafal.my.multimedia.manager.util.StringFunctions.toURL;
 
-@Slf4j
 @Validated
 @RestController
 @RequestMapping("game")
@@ -65,14 +65,14 @@ public class GameController extends BaseProductController<GameWithUserDetailsDto
     public GameWithUserDetailsDto createProductFromUrl(@RequestParam String url,
                                                        @RequestParam(required = false) String listId,
                                                        @RequestHeader(TOKEN_HEADER) String jwtToken) {
-        throw new IllegalStateException("This endpoint is not accessible for this controller. Please try /game/createGame");
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Use /game/createGameUrl");
     }
 
     @Override
     public void markProductAsFinished(@RequestParam String id,
                                       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate finishDate,
                                       @RequestHeader(TOKEN_HEADER) String jwtToken) {
-        throw new IllegalStateException("This endpoint is not accessible for this controller. Please try /game/{id}/finishGame");
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Use /game/finishGame");
     }
 
 }

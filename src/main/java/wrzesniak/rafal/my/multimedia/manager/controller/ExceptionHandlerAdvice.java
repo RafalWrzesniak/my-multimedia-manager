@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import wrzesniak.rafal.my.multimedia.manager.domain.error.BasicApplicationException;
 import wrzesniak.rafal.my.multimedia.manager.domain.error.InvalidTokenException;
+import wrzesniak.rafal.my.multimedia.manager.domain.error.ProductNotFoundException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -32,6 +33,11 @@ public class ExceptionHandlerAdvice {
         return buildResponseEntity(List.of(e.getClass().getSimpleName()));
     }
 
+    @ExceptionHandler(ProductNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleProductNotFound(ProductNotFoundException e) {
+        return buildResponseEntity(HttpStatus.NOT_FOUND, List.of(e.getClass().getSimpleName()));
+    }
+
     @ExceptionHandler(InvalidTokenException.class)
     public ResponseEntity<Map<String, Object>> handleInvalidToken(InvalidTokenException e) {
         return ResponseEntity
@@ -52,11 +58,15 @@ public class ExceptionHandlerAdvice {
     }
 
     private ResponseEntity<Map<String, Object>> buildResponseEntity(List<String> messages) {
+        return buildResponseEntity(HttpStatus.BAD_REQUEST, messages);
+    }
+
+    private ResponseEntity<Map<String, Object>> buildResponseEntity(HttpStatus status, List<String> messages) {
         return ResponseEntity
-                .badRequest()
+                .status(status)
                 .body(Map.of(
-                        "status", HttpStatus.BAD_REQUEST.getReasonPhrase(),
-                        "code", HttpStatus.BAD_REQUEST.value(),
+                        "status", status.getReasonPhrase(),
+                        "code", status.value(),
                         "messages", messages,
                         "timestamp", LocalDateTime.now()));
     }

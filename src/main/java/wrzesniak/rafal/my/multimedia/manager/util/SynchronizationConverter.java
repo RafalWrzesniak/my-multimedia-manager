@@ -1,6 +1,5 @@
 package wrzesniak.rafal.my.multimedia.manager.util;
 
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.enhanced.dynamodb.AttributeConverter;
 import software.amazon.awssdk.enhanced.dynamodb.AttributeValueType;
@@ -14,7 +13,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-@Slf4j
 @Component
 public class SynchronizationConverter implements AttributeConverter<List<SyncInfo>> {
 
@@ -23,11 +21,17 @@ public class SynchronizationConverter implements AttributeConverter<List<SyncInf
         return AttributeValue.builder()
                 .l(input.stream()
                         .map(syncInfo -> AttributeValue.builder()
-                                .m(Map.of(syncInfo.syncTimestamp().toString(), AttributeValue.fromSs(syncInfo.changedListIds())))
+                                .m(Map.of(syncInfo.syncTimestamp().toString(), toAttributeValue(syncInfo.changedListIds())))
                                 .build())
                         .toList()
                 )
                 .build();
+    }
+
+    private static AttributeValue toAttributeValue(List<String> changedListIds) {
+        return changedListIds == null || changedListIds.isEmpty()
+                ? AttributeValue.fromL(List.of())
+                : AttributeValue.fromSs(changedListIds);
     }
 
     @Override

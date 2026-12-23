@@ -9,9 +9,13 @@ import wrzesniak.rafal.my.multimedia.manager.domain.game.objects.GameDto;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.objects.GameDynamo;
 
 import java.math.BigDecimal;
+import java.net.URL;
 import java.time.LocalDateTime;
-import java.util.HashSet;
+import java.util.Collection;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static lombok.AccessLevel.PRIVATE;
 import static wrzesniak.rafal.my.multimedia.manager.util.StringFunctions.toURL;
@@ -46,12 +50,23 @@ public class DtoMapper {
                 .ratingCount(Optional.ofNullable(gameDto.getAggregateRating()).map(GameDto.AggregateRating::ratingCount).orElse(0))
                 .studio(gameDto.getAuthor().name())
                 .publisher(gameDto.getPublisher())
-                .playModes(new HashSet<>(gameDto.getPlayMode()))
-                .gamePlatform(new HashSet<>(gameDto.getGamePlatform()))
-                .genreList(new HashSet<>(gameDto.getGenre()))
+                .playModes(toSetWithoutNulls(gameDto.getPlayMode()))
+                .gamePlatform(toSetWithoutNulls(gameDto.getGamePlatform()))
+                .genreList(nullIfEmpty(toSetWithoutNulls(gameDto.getGenre())))
                 .releaseDate(gameDto.getReleaseDate())
-                .webImageUrl(gameDto.getImage().toString())
+                .webImageUrl(Optional.ofNullable(gameDto.getImage()).map(URL::toString).orElse(null))
                 .createdOn(LocalDateTime.now())
                 .build();
+    }
+
+    private static <T> Set<T> toSetWithoutNulls(Collection<T> values) {
+        return Optional.ofNullable(values).stream()
+                .flatMap(Collection::stream)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+    }
+
+    public static Set<String> nullIfEmpty(Set<String> values) {
+        return values.isEmpty() ? null : values;
     }
 }

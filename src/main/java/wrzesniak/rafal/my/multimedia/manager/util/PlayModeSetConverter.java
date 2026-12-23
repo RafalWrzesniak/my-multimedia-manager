@@ -20,6 +20,7 @@ public class PlayModeSetConverter implements AttributeConverter<Set<PlayMode>> {
     @Override
     public Set<PlayMode> transformTo(AttributeValue input) {
         return Arrays.stream(input.s().split(", "))
+                .filter(name -> !name.isBlank())
                 .map(PlayMode::valueOf)
                 .collect(Collectors.toSet());
     }

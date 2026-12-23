@@ -1,18 +1,18 @@
 package wrzesniak.rafal.my.multimedia.manager.util;
 
-import lombok.SneakyThrows;
+import wrzesniak.rafal.my.multimedia.manager.domain.error.InvalidUrlException;
 
+import java.net.MalformedURLException;
 import java.net.URL;
 
 public class StringFunctions {
 
-    public static String slash(String string) {
-        return "/".concat(string);
-    }
-
-    @SneakyThrows
     public static URL toURL(String url) {
-        return new URL(url.replaceAll(" ", "+"));
+        try {
+            return new URL(url.replaceAll(" ", "+"));
+        } catch (MalformedURLException _) {
+            throw new InvalidUrlException();
+        }
     }
 
     public static String firstNotEmpty(String title1, String title2) {

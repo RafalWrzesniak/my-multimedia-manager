@@ -49,7 +49,10 @@ public class LubimyCzytacService {
 
         Document parsedUrl = parsedUrlAtomic.get();
         Map<String, String> parsing = configuration.getParsing();
-        Element dataElement = parsedUrl.getElementsByAttributeValue(parsing.get("main-attribute"), parsing.get("main-attribute-value")).get(1);
+        Element dataElement = parsedUrl.getElementsByAttributeValue(parsing.get("main-attribute"), parsing.get("main-attribute-value")).stream()
+                .skip(1)
+                .findFirst()
+                .orElse(null);
         String data = dataElement != null ? dataElement.data() : "Failed to find book data";
         BookDto bookDto;
         try {

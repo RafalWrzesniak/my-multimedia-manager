@@ -1,6 +1,7 @@
 package wrzesniak.rafal.my.multimedia.manager.util;
 
 import org.jsoup.nodes.Document;
+import wrzesniak.rafal.my.multimedia.manager.domain.error.InvalidUrlException;
 
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -26,8 +27,8 @@ public final class ProductUrls {
             String port = url.getPort() == -1 ? "" : ":" + url.getPort();
             return URI.create(url.getProtocol().toLowerCase(Locale.ROOT) + "://" + url.getHost().toLowerCase(Locale.ROOT)
                     + port + path).toURL();
-        } catch (IllegalArgumentException | MalformedURLException e) {
-            throw new IllegalArgumentException("Invalid product URL: " + url, e);
+        } catch (IllegalArgumentException | MalformedURLException _) {
+            throw new InvalidUrlException();
         }
     }
 

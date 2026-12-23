@@ -1,8 +1,10 @@
 package wrzesniak.rafal.my.multimedia.manager.controller;
 
 import static wrzesniak.rafal.my.multimedia.manager.util.ProductUrls.normalize;
+import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import wrzesniak.rafal.my.multimedia.manager.domain.book.BookFacade;
 import wrzesniak.rafal.my.multimedia.manager.domain.book.objects.BookDynamo;
 import wrzesniak.rafal.my.multimedia.manager.domain.book.objects.BookFormat;
@@ -42,7 +44,7 @@ public class BookController extends BaseProductController<BookWithUserDetailsDto
     public BookWithUserDetailsDto createProductFromUrl(@RequestParam String url,
                                                        @RequestParam(required = false) String listId,
                                                        @RequestHeader(TOKEN_HEADER) String jwtToken) {
-        throw new IllegalStateException("This endpoint is not accessible for this controller. Please try /book/createBookUrl");
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Use /book/createBookUrl");
     }
 
     @PostMapping("/format")
