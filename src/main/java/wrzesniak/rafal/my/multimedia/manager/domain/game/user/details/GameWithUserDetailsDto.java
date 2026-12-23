@@ -1,10 +1,11 @@
 package wrzesniak.rafal.my.multimedia.manager.domain.game.user.details;
 
-import wrzesniak.rafal.my.multimedia.manager.domain.product.ProductWithUserDetails;
 import lombok.Builder;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.objects.GameDynamo;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.objects.GamePlatform;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.objects.PlayMode;
+import wrzesniak.rafal.my.multimedia.manager.domain.product.ProductFields;
+import wrzesniak.rafal.my.multimedia.manager.domain.product.ProductWithUserDetails;
 
 import java.math.BigDecimal;
 import java.net.URL;
@@ -31,6 +32,24 @@ public record GameWithUserDetailsDto(String id,
                                      LocalDate finishedOn,
                                      Integer playedHours,
                                      String webImageUrl) implements ProductWithUserDetails {
+
+    public static final ProductFields<GameWithUserDetailsDto> FIELDS = new ProductFields<GameWithUserDetailsDto>()
+            .sortable("id", GameWithUserDetailsDto::id)
+            .sortable("title", GameWithUserDetailsDto::title)
+            .sortable("description", GameWithUserDetailsDto::description)
+            .sortable("publisher", GameWithUserDetailsDto::publisher)
+            .sortable("studio", GameWithUserDetailsDto::studio)
+            .sortable("userGamePlatform", GameWithUserDetailsDto::userGamePlatform)
+            .sortable("releaseDate", GameWithUserDetailsDto::releaseDate)
+            .sortable("ratingValue", GameWithUserDetailsDto::ratingValue)
+            .sortable("ratingCount", GameWithUserDetailsDto::ratingCount)
+            .sortable("playedHours", GameWithUserDetailsDto::playedHours)
+            .sortable("createdOn", GameWithUserDetailsDto::createdOn)
+            .sortable("updatedOn", GameWithUserDetailsDto::updatedOn)
+            .sortable("finishedOn", GameWithUserDetailsDto::finishedOn)
+            .filterable("playModes", GameWithUserDetailsDto::playModes)
+            .filterable("gamePlatform", GameWithUserDetailsDto::gamePlatform)
+            .filterable("genreList", GameWithUserDetailsDto::genreList);
 
     public static GameWithUserDetailsDto of(GameDynamo game, GameUserDetailsDynamo gameUserDetailsDynamo) {
         return GameWithUserDetailsDto.builder()

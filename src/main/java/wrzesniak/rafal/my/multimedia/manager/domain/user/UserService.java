@@ -20,7 +20,6 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.BiFunction;
-import java.util.function.Function;
 
 import static wrzesniak.rafal.my.multimedia.manager.domain.content.ContentListType.*;
 
@@ -77,8 +76,8 @@ public class UserService {
         log.info("Enriching remaining lists with user details");
         UserLists enrichedLists = enrichRawListsWithUserDetails(rawLists, userDynamo.getUsername());
         log.info("Merging lists");
-        UserLists mergedLists = mergeEnrichedListsWithGivenOnes(syncInfoWrapper, enrichedLists, removedListIds, userDynamo.getUsername());
-        mergedLists.sortLists();
+        UserLists mergedLists = mergeEnrichedListsWithGivenOnes(syncInfoWrapper, enrichedLists, removedListIds, userDynamo.getUsername())
+                .sortedByName();
         log.info("Returning {} lists", mergedLists.getAllLists().size());
         return mergedLists;
     }
@@ -156,51 +155,28 @@ public class UserService {
         if(syncInfoWrapper.currentLists() == null || syncInfoWrapper.currentLists().isEmpty()) {
             return fetchedLists;
         }
-        UserLists givenLists = listsOwnedByUser(syncInfoWrapper.currentLists(), username);
-        givenLists.getBookLists().stream()
-                .filter(list -> !fetchedLists.contains(list))
-                .filter(list -> !removedListIds.contains(list.getId()))
-                .forEach(fetchedLists::add);
-          givenLists.getMovieLists().stream()
-                .filter(list -> !fetchedLists.contains(list))
-                .filter(list -> !removedListIds.contains(list.getId()))
-                .forEach(fetchedLists::add);
-          givenLists.getGameLists().stream()
-                .filter(list -> !fetchedLists.contains(list))
-                .filter(list -> !removedListIds.contains(list.getId()))
-                .forEach(fetchedLists::add);
-        return fetchedLists;
+        return fetchedLists.mergedWith(listsOwnedByUser(syncInfoWrapper.currentLists(), username), removedListIds);
     }
 
     private UserLists enrichRawListsWithUserDetails(List<ContentListDynamo> rawLists, String username) {
-        Callable<List<BookListWithUserDetails>> fetchBooks = () -> getListWithUserDetails(rawLists, username, BOOK_LIST,
-                bookFacade::getListWithFullProductDetails, BookListWithUserDetails::getName);
-        Callable<List<MovieListWithUserDetails>> fetchMovies = () -> getListWithUserDetails(rawLists, username, MOVIE_LIST,
-                movieFacade::getListWithFullProductDetails, MovieListWithUserDetails::getName);
-        Callable<List<GameListWithUserDetails>> fetchGames = () -> getListWithUserDetails(rawLists, username, GAME_LIST,
-                gameFacade::getListWithFullProductDetails, GameListWithUserDetails::getName);
-
         try (ExecutorService executor = Executors.newFixedThreadPool(3)) {
-            Future<List<BookListWithUserDetails>> booksFetcher = executor.submit(fetchBooks);
-            Future<List<MovieListWithUserDetails>> moviesFetcher = executor.submit(fetchMovies);
-            Future<List<GameListWithUserDetails>> gamesFetcher = executor.submit(fetchGames);
-
-            List<BookListWithUserDetails> bookLists = booksFetcher.get();
-            List<MovieListWithUserDetails> movieLists = moviesFetcher.get();
-            List<GameListWithUserDetails> gameLists = gamesFetcher.get();
-            return new UserLists(bookLists, movieLists, gameLists);
+            Future<List<BookListWithUserDetails>> bookLists = executor.submit(
+                    () -> getListsWithUserDetails(rawLists, username, BOOK_LIST, bookFacade::getListWithFullProductDetails));
+            Future<List<MovieListWithUserDetails>> movieLists = executor.submit(
+                    () -> getListsWithUserDetails(rawLists, username, MOVIE_LIST, movieFacade::getListWithFullProductDetails));
+            Future<List<GameListWithUserDetails>> gameLists = executor.submit(
+                    () -> getListsWithUserDetails(rawLists, username, GAME_LIST, gameFacade::getListWithFullProductDetails));
+            return new UserLists(bookLists.get(), movieLists.get(), gameLists.get());
         } catch (ExecutionException | InterruptedException e) {
             throw new RuntimeException(e);
         }
     }
 
-    private <T> List<T> getListWithUserDetails(List<ContentListDynamo> rawLists, String username, ContentListType listType,
-                                               BiFunction<ContentListDynamo, String, T> getList,
-                                               Function<T, String> sorting) {
+    private <T> List<T> getListsWithUserDetails(List<ContentListDynamo> rawLists, String username, ContentListType listType,
+                                                BiFunction<ContentListDynamo, String, T> getList) {
         return rawLists.parallelStream()
                 .filter(contentListDynamo -> listType.equals(contentListDynamo.getContentListType()))
                 .map(contentListDynamo -> getList.apply(contentListDynamo, username))
-                .sorted(Comparator.comparing(sorting))
                 .toList();
     }
 

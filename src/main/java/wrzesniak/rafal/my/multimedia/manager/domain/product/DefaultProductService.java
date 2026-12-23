@@ -10,14 +10,12 @@ import wrzesniak.rafal.my.multimedia.manager.domain.error.ProductNotFoundExcepti
 import wrzesniak.rafal.my.multimedia.manager.util.SimplePageRequest;
 import wrzesniak.rafal.my.multimedia.manager.util.TriFunction;
 
-import java.lang.reflect.Field;
 import java.net.URL;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
 import static wrzesniak.rafal.my.multimedia.manager.domain.content.ContentListType.MOVIE_LIST;
-
 
 @Slf4j
 @RequiredArgsConstructor
@@ -29,6 +27,7 @@ public class DefaultProductService<
 
     private final ContentListType contentListType;
     private final TriFunction<ContentListDynamo, List<PRODUCT_WITH_USER_DETAILS>, Integer, LIST_DETAILED_PRODUCTS> mergeListWithDetailedProductsFunction;
+    private final ProductFields<PRODUCT_WITH_USER_DETAILS> productFields;
 
     private final ContentListDynamoService contentListDynamoService;
     private final ProductCreatorService<PRODUCT_WITH_USER_DETAILS> productCreatorService;
@@ -85,11 +84,11 @@ public class DefaultProductService<
         } else {
             List<PRODUCT_WITH_USER_DETAILS> allProducts = getAllProductsForList(listId, username);
             foundProducts = allProducts.stream()
-                    .filter(product -> productPropertyContains(product, propertyName, propertyValue))
+                    .filter(product -> !filtering || productFields.contains(product, propertyName, propertyValue))
                     .toList();
         }
         List<PRODUCT_WITH_USER_DETAILS> pagedAndSortedProducts = foundProducts.stream()
-                .sorted((obj1, obj2) -> compareProducts(pageRequest, obj1, obj2))
+                .sorted(productFields.comparator(pageRequest.sortKey(), "ASC".equals(pageRequest.direction())))
                 .skip((long) pageRequest.pageSize() * pageRequest.page())
                 .limit(pageRequest.pageSize())
                 .toList();
@@ -123,46 +122,6 @@ public class DefaultProductService<
 
     protected void updateUserProductDetails(PRODUCT_USER_DETAILS userDetails, String username) {
         dynamoDbProductRepository.updateUserDetails(userDetails, username);
-    }
-
-    private boolean productPropertyContains(PRODUCT_WITH_USER_DETAILS product, String propertyName, String propertyValue) {
-        if(propertyName == null && propertyValue == null) {
-            return true;
-        }
-        try {
-            Field field = product.getClass().getDeclaredField(propertyName);
-            field.setAccessible(true);
-            return field.get(product).toString().toLowerCase().contains(propertyValue.toLowerCase());
-        } catch (NoSuchFieldException | IllegalAccessException | NullPointerException _) {
-            return false;
-        }
-    }
-
-    private int compareProducts(SimplePageRequest pageRequest, PRODUCT_WITH_USER_DETAILS obj1, PRODUCT_WITH_USER_DETAILS obj2) {
-        try {
-            Field field = obj1.getClass().getDeclaredField(pageRequest.sortKey());
-            field.setAccessible(true);
-            if(!isSortable(field.getType())) {
-                return 0;
-            }
-            Comparable value1 = (Comparable) field.get(obj1);
-            Comparable value2 = (Comparable) field.get(obj2);
-            if(value1 == null && value2 == null) {
-                return 0;
-            }
-            if(value1 == null) {
-                return 1;
-            } else if(value2 == null) {
-                return -1;
-            }
-            return pageRequest.direction().equals("ASC") ? value1.compareTo(value2) : value2.compareTo(value1);
-        } catch (NoSuchFieldException | IllegalAccessException | NullPointerException _) {
-            return 0;
-        }
-    }
-
-    private boolean isSortable(Class<?> type) {
-        return type.isPrimitive() || Comparable.class.isAssignableFrom(type);
     }
 
     public List<PRODUCT_WITH_USER_DETAILS> getAllProductsForList(String listId, String username) {

@@ -2,14 +2,17 @@ package wrzesniak.rafal.my.multimedia.manager.domain.user;
 
 import lombok.Data;
 import wrzesniak.rafal.my.multimedia.manager.domain.book.user.details.BookListWithUserDetails;
+import wrzesniak.rafal.my.multimedia.manager.domain.content.ListWithUserDetails;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.user.details.GameListWithUserDetails;
 import wrzesniak.rafal.my.multimedia.manager.domain.movie.user.details.MovieListWithUserDetails;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Stream;
 
 @Data
 public class UserLists {
@@ -28,42 +31,48 @@ public class UserLists {
         return bookLists.isEmpty() && movieLists.isEmpty() && gameLists.isEmpty();
     }
 
-    public <T> boolean contains(T list) {
-        return switch (list) {
-            case BookListWithUserDetails bookListWithUserDetails -> bookLists.contains(bookListWithUserDetails);
-            case MovieListWithUserDetails movieListWithUserDetails -> movieLists.contains(movieListWithUserDetails);
-            case GameListWithUserDetails gameListWithUserDetails -> gameLists.contains(gameListWithUserDetails);
-            case null, default -> false;
-        };
-    }
-
-    public List<Object> getAllLists() {
-        List<Object> lists = new ArrayList<>();
-        lists.addAll(bookLists);
-        lists.addAll(movieLists);
-        lists.addAll(gameLists);
-        return lists;
-    }
-
-    public <T> void add(T list) {
-        switch (list) {
-            case BookListWithUserDetails bookListWithUserDetails -> bookLists.add(bookListWithUserDetails);
-            case MovieListWithUserDetails movieListWithUserDetails -> movieLists.add(movieListWithUserDetails);
-            case GameListWithUserDetails gameListWithUserDetails -> gameLists.add(gameListWithUserDetails);
-            default -> throw new IllegalStateException("Unexpected value: " + list);
-        }
+    public List<ListWithUserDetails> getAllLists() {
+        return Stream.of(bookLists, movieLists, gameLists)
+                .<ListWithUserDetails>flatMap(List::stream)
+                .toList();
     }
 
     public UserLists withListIdsIn(Set<String> listIds) {
         return new UserLists(
-                bookLists.stream().filter(list -> list != null && listIds.contains(list.getId())).toList(),
-                movieLists.stream().filter(list -> list != null && listIds.contains(list.getId())).toList(),
-                gameLists.stream().filter(list -> list != null && listIds.contains(list.getId())).toList());
+                withIdsIn(bookLists, listIds),
+                withIdsIn(movieLists, listIds),
+                withIdsIn(gameLists, listIds));
     }
 
-    public void sortLists() {
-        bookLists = bookLists.stream().filter(Objects::nonNull).sorted(Comparator.comparing(BookListWithUserDetails::getName)).toList();
-        movieLists = movieLists.stream().filter(Objects::nonNull).sorted(Comparator.comparing(MovieListWithUserDetails::getName)).toList();
-        gameLists = gameLists.stream().filter(Objects::nonNull).sorted(Comparator.comparing(GameListWithUserDetails::getName)).toList();
+    public UserLists mergedWith(UserLists given, Collection<String> removedListIds) {
+        return new UserLists(
+                merge(bookLists, given.bookLists, removedListIds),
+                merge(movieLists, given.movieLists, removedListIds),
+                merge(gameLists, given.gameLists, removedListIds));
+    }
+
+    public UserLists sortedByName() {
+        return new UserLists(sortByName(bookLists), sortByName(movieLists), sortByName(gameLists));
+    }
+
+    private static <T extends ListWithUserDetails> List<T> withIdsIn(List<T> lists, Set<String> listIds) {
+        return lists.stream()
+                .filter(list -> list != null && listIds.contains(list.getId()))
+                .toList();
+    }
+
+    private static <T extends ListWithUserDetails> List<T> merge(List<T> current, List<T> given, Collection<String> removedListIds) {
+        Stream<T> missing = given.stream()
+                .filter(list -> !current.contains(list))
+                .filter(list -> !removedListIds.contains(list.getId()))
+                .distinct();
+        return Stream.concat(current.stream(), missing).toList();
+    }
+
+    private static <T extends ListWithUserDetails> List<T> sortByName(List<T> lists) {
+        return lists.stream()
+                .filter(Objects::nonNull)
+                .sorted(Comparator.comparing(ListWithUserDetails::getName))
+                .toList();
     }
 }

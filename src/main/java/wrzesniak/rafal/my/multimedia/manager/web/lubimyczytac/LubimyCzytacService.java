@@ -1,10 +1,6 @@
 package wrzesniak.rafal.my.multimedia.manager.web.lubimyczytac;
 
-import wrzesniak.rafal.my.multimedia.manager.util.ProductUrls;
-import dev.failsafe.Failsafe;
-import dev.failsafe.RetryPolicy;
 import lombok.RequiredArgsConstructor;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -16,8 +12,9 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import wrzesniak.rafal.my.multimedia.manager.domain.book.objects.BookDto;
 import wrzesniak.rafal.my.multimedia.manager.domain.validation.lubimyczytac.LubimyCzytacUrl;
+import wrzesniak.rafal.my.multimedia.manager.util.ProductUrls;
 import wrzesniak.rafal.my.multimedia.manager.util.SeriesDynamoConverter;
-import wrzesniak.rafal.my.multimedia.manager.web.WebOperations;
+import wrzesniak.rafal.my.multimedia.manager.web.PageFetcher;
 
 import java.net.URL;
 import java.time.LocalDate;
@@ -26,7 +23,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicReference;
 
 @Slf4j
 @Service
@@ -35,19 +31,13 @@ import java.util.concurrent.atomic.AtomicReference;
 public class LubimyCzytacService {
 
     private final LubimyCzytacConfiguration configuration;
-    private final RetryPolicy<Object> retryPolicy;
     private final SeriesDynamoConverter seriesConverter;
-    private final WebOperations webOperations;
+    private final PageFetcher pageFetcher;
     private final ObjectMapper objectMapper;
 
-    @SneakyThrows
     public Optional<BookDto> createBookDtoFromUrl(@LubimyCzytacUrl URL lubimyCzytacBookUrl) {
         log.info("Trying to parse book information from {}", lubimyCzytacBookUrl);
-        AtomicReference<Document> parsedUrlAtomic = new AtomicReference<>();
-        Failsafe.with(retryPolicy)
-                .run(() -> parsedUrlAtomic.set(webOperations.parseUrl(lubimyCzytacBookUrl)));
-
-        Document parsedUrl = parsedUrlAtomic.get();
+        Document parsedUrl = pageFetcher.fetch(lubimyCzytacBookUrl);
         Map<String, String> parsing = configuration.getParsing();
         Element dataElement = parsedUrl.getElementsByAttributeValue(parsing.get("main-attribute"), parsing.get("main-attribute-value")).stream()
                 .skip(1)

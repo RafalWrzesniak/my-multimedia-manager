@@ -1,6 +1,5 @@
 package wrzesniak.rafal.my.multimedia.manager.web.filmweb;
 
-import dev.failsafe.Failsafe;
 import dev.failsafe.RetryPolicy;
 import lombok.SneakyThrows;
 import org.jsoup.nodes.Document;
@@ -8,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import wrzesniak.rafal.my.multimedia.manager.domain.movie.objects.SeriesInfo;
+import wrzesniak.rafal.my.multimedia.manager.web.PageFetcher;
 import wrzesniak.rafal.my.multimedia.manager.web.WebOperations;
 
 import java.io.IOException;
@@ -16,7 +16,6 @@ import java.time.LocalDate;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -24,25 +23,22 @@ import static wrzesniak.rafal.my.multimedia.manager.util.StringFunctions.toURL;
 
 class FilmwebMovieCreatorTest {
 
-    private final WebOperations webOperations = new WebOperations();
     private final RetryPolicy<Object> retryPolicy = RetryPolicy.builder()
                                                         .handle(IOException.class)
                                                         .withDelay(Duration.ofSeconds(1))
                                                         .withMaxRetries(3)
                                                         .build();
 
-    private final FilmwebMovieCreator filmwebMovieCreator = new FilmwebMovieCreator(webOperations, retryPolicy);
+    private final PageFetcher pageFetcher = new PageFetcher(new WebOperations(), retryPolicy);
+    private final FilmwebMovieCreator filmwebMovieCreator = new FilmwebMovieCreator(pageFetcher);
 
     private final static String BRIDGE_OF_SPIES = "https://www.filmweb.pl/film/Most+szpieg%C3%B3w-2015-728144";
     private final static String KILER = "https://www.filmweb.pl/film/Kiler-1997-529";
     private final static String GAME_OF_THRONES = "https://www.filmweb.pl/serial/Gra+o+tron-2011-476848";
 
 
-    @SneakyThrows
     private Document parseToDocument(String movieUrl) {
-        AtomicReference<Document> parsedUrlAtomic = new AtomicReference<>();
-        Failsafe.with(retryPolicy).run(() -> parsedUrlAtomic.set(webOperations.parseUrl(toURL(movieUrl))));
-        return parsedUrlAtomic.get();
+        return pageFetcher.fetch(toURL(movieUrl));
     }
 
     @ParameterizedTest

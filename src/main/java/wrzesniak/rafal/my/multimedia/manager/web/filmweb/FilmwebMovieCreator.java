@@ -1,10 +1,6 @@
 package wrzesniak.rafal.my.multimedia.manager.web.filmweb;
 
-import wrzesniak.rafal.my.multimedia.manager.util.ProductUrls;
-import dev.failsafe.Failsafe;
-import dev.failsafe.RetryPolicy;
 import lombok.RequiredArgsConstructor;
-import lombok.SneakyThrows;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.nodes.Node;
@@ -14,8 +10,9 @@ import org.springframework.validation.annotation.Validated;
 import wrzesniak.rafal.my.multimedia.manager.domain.movie.objects.MovieDynamo;
 import wrzesniak.rafal.my.multimedia.manager.domain.movie.objects.SeriesInfo;
 import wrzesniak.rafal.my.multimedia.manager.domain.validation.filmweb.FilmwebMovieUrl;
+import wrzesniak.rafal.my.multimedia.manager.util.ProductUrls;
 import wrzesniak.rafal.my.multimedia.manager.util.StringFunctions;
-import wrzesniak.rafal.my.multimedia.manager.web.WebOperations;
+import wrzesniak.rafal.my.multimedia.manager.web.PageFetcher;
 
 import java.math.BigDecimal;
 import java.net.URL;
@@ -28,14 +25,12 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static wrzesniak.rafal.my.multimedia.manager.domain.mapper.DtoMapper.nullIfEmpty;
 import static wrzesniak.rafal.my.multimedia.manager.util.StringFunctions.firstNotEmpty;
-
 
 @Service
 @Validated
@@ -46,14 +41,10 @@ public class FilmwebMovieCreator {
     private final static String CLASS = "class";
     private final static String HREF = "href";
 
-    private final WebOperations webOperations;
-    private final RetryPolicy<Object> retryPolicy;
+    private final PageFetcher pageFetcher;
 
-    @SneakyThrows
     public MovieDynamo createMovieFromUrl(@FilmwebMovieUrl URL filmwebUrl) {
-        AtomicReference<Document> parsedUrlAtomic = new AtomicReference<>();
-        Failsafe.with(retryPolicy).run(() -> parsedUrlAtomic.set(webOperations.parseUrl(filmwebUrl)));
-        Document document = parsedUrlAtomic.get();
+        Document document = pageFetcher.fetch(filmwebUrl);
 
         return MovieDynamo.builder()
                 .title(firstNotEmpty(parseTitle(document), parsePolishTitle(document)))
@@ -148,7 +139,6 @@ public class FilmwebMovieCreator {
         return document.getElementsByAttributeValue(ITEMPROP, "image").first().attr("content");
     }
 
-    @SneakyThrows
     public SeriesInfo parseSeriesInfo(Document document) {
         Element sourceElement = document.getElementsByAttributeValue(CLASS, "source").first();
         if(sourceElement == null || sourceElement.firstChild() == null) {

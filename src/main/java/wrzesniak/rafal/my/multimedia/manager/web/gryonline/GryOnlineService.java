@@ -1,10 +1,6 @@
 package wrzesniak.rafal.my.multimedia.manager.web.gryonline;
 
-import wrzesniak.rafal.my.multimedia.manager.util.ProductUrls;
-import dev.failsafe.Failsafe;
-import dev.failsafe.RetryPolicy;
 import lombok.RequiredArgsConstructor;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -14,7 +10,8 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.objects.GameDto;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.objects.GamePlatform;
-import wrzesniak.rafal.my.multimedia.manager.web.WebOperations;
+import wrzesniak.rafal.my.multimedia.manager.util.ProductUrls;
+import wrzesniak.rafal.my.multimedia.manager.web.PageFetcher;
 
 import java.net.URL;
 import java.time.LocalDate;
@@ -22,7 +19,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static wrzesniak.rafal.my.multimedia.manager.util.StringFunctions.toURL;
 
@@ -32,16 +28,12 @@ import static wrzesniak.rafal.my.multimedia.manager.util.StringFunctions.toURL;
 public class GryOnlineService {
 
     private final ObjectMapper objectMapper;
-    private final WebOperations webOperations;
-    private final RetryPolicy<Object> retryPolicy;
+    private final PageFetcher pageFetcher;
 
-    @SneakyThrows
     public Optional<GameDto> createGameDtoFromUrl(URL gryOnlineUrl, GamePlatform platform) {
         log.info("Trying to parse game information from {}", gryOnlineUrl);
-        AtomicReference<Document> parsedUrl = new AtomicReference<>();
-        Failsafe.with(retryPolicy)
-                .run(() -> parsedUrl.set(webOperations.parseUrl(gryOnlineUrl)));
-        Element dataElement = parsedUrl.get().getElementsByAttributeValue("type", "application/ld+json")
+        Document parsedUrl = pageFetcher.fetch(gryOnlineUrl);
+        Element dataElement = parsedUrl.getElementsByAttributeValue("type", "application/ld+json")
                 .first();
         String data = Optional.ofNullable(dataElement)
                 .map(Element::data)
@@ -57,10 +49,10 @@ public class GryOnlineService {
             log.warn("Failed to map object to GameDto because `{}` from data: {}", e.getMessage(), data);
             return Optional.empty();
         }
-        LocalDate releaseDate = getDateReleaseDateForPlatform(parsedUrl.get(), platform);
+        LocalDate releaseDate = getDateReleaseDateForPlatform(parsedUrl, platform);
         gameDto.setReleaseDate(releaseDate);
-        gameDto.setUrl(ProductUrls.canonical(parsedUrl.get(), gryOnlineUrl));
-        Optional.ofNullable(getGameImageUrl(parsedUrl.get())).ifPresent(gameDto::setImage);
+        gameDto.setUrl(ProductUrls.canonical(parsedUrl, gryOnlineUrl));
+        Optional.ofNullable(getGameImageUrl(parsedUrl)).ifPresent(gameDto::setImage);
         log.info("Created GameDto: {}", gameDto);
         return Optional.of(gameDto);
     }

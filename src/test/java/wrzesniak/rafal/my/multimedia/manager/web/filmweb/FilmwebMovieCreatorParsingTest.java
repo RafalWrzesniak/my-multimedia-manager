@@ -1,14 +1,16 @@
 package wrzesniak.rafal.my.multimedia.manager.web.filmweb;
 
 import dev.failsafe.RetryPolicy;
-import java.net.URL;
-import java.time.LocalDate;
-import java.util.Locale;
 import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import wrzesniak.rafal.my.multimedia.manager.domain.movie.objects.MovieDynamo;
+import wrzesniak.rafal.my.multimedia.manager.web.PageFetcher;
 import wrzesniak.rafal.my.multimedia.manager.web.WebOperations;
+
+import java.net.URL;
+import java.time.LocalDate;
+import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -24,7 +26,7 @@ class FilmwebMovieCreatorParsingTest {
             <span itemprop="datePublished" content="">17 kwietnia 2025</span>""";
 
     private final WebOperations webOperations = mock(WebOperations.class);
-    private final FilmwebMovieCreator creator = new FilmwebMovieCreator(webOperations, RetryPolicy.ofDefaults());
+    private final FilmwebMovieCreator creator = new FilmwebMovieCreator(new PageFetcher(webOperations, RetryPolicy.ofDefaults()));
 
     @Test
     void shouldParsePolishDateWithoutChangingTheDefaultLocale() {

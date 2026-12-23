@@ -1,10 +1,11 @@
 package wrzesniak.rafal.my.multimedia.manager.domain.book.user.details;
 
-import wrzesniak.rafal.my.multimedia.manager.domain.product.ProductWithUserDetails;
 import lombok.Builder;
 import wrzesniak.rafal.my.multimedia.manager.domain.book.objects.BookDynamo;
 import wrzesniak.rafal.my.multimedia.manager.domain.book.objects.BookFormat;
 import wrzesniak.rafal.my.multimedia.manager.domain.book.objects.Series;
+import wrzesniak.rafal.my.multimedia.manager.domain.product.ProductFields;
+import wrzesniak.rafal.my.multimedia.manager.domain.product.ProductWithUserDetails;
 
 import java.net.URL;
 import java.time.LocalDate;
@@ -27,6 +28,22 @@ public record BookWithUserDetailsDto(String id,
                                      Series series,
                                      LocalDate readOn,
                                      String webImageUrl) implements ProductWithUserDetails {
+
+    public static final ProductFields<BookWithUserDetailsDto> FIELDS = new ProductFields<BookWithUserDetailsDto>()
+            .sortable("id", BookWithUserDetailsDto::id)
+            .sortable("title", BookWithUserDetailsDto::title)
+            .sortable("category", BookWithUserDetailsDto::category)
+            .sortable("description", BookWithUserDetailsDto::description)
+            .sortable("publisher", BookWithUserDetailsDto::publisher)
+            .sortable("author", BookWithUserDetailsDto::author)
+            .sortable("isbn", BookWithUserDetailsDto::isbn)
+            .sortable("series", BookWithUserDetailsDto::series)
+            .sortable("bookFormat", BookWithUserDetailsDto::bookFormat)
+            .sortable("numberOfPages", BookWithUserDetailsDto::numberOfPages)
+            .sortable("datePublished", BookWithUserDetailsDto::datePublished)
+            .sortable("createdOn", BookWithUserDetailsDto::createdOn)
+            .sortable("updatedOn", BookWithUserDetailsDto::updatedOn)
+            .sortable("readOn", BookWithUserDetailsDto::readOn);
 
     public static BookWithUserDetailsDto of(BookDynamo bookDynamo, BookUserDetailsDynamo bookUserDetailsDynamo) {
         return BookWithUserDetailsDto.builder()

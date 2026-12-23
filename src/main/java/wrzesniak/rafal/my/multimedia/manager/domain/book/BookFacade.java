@@ -25,7 +25,7 @@ public class BookFacade extends DefaultProductService<BookWithUserDetailsDto, Bo
     public BookFacade(DefaultDynamoRepository<BookWithUserDetailsDto, BookUserDetailsDynamo, BookDynamo> bookDynamoRepository,
                       BookCreatorService bookCreatorService,
                       ContentListDynamoService contentListDynamoService) {
-        super(BOOK_LIST, BookListWithUserDetails::of, contentListDynamoService, bookCreatorService, bookDynamoRepository);
+        super(BOOK_LIST, BookListWithUserDetails::of, BookWithUserDetailsDto.FIELDS, contentListDynamoService, bookCreatorService, bookDynamoRepository);
     }
 
     public BookWithUserDetailsDto createBookFromUrl(URL lubimyCzytacUrl, BookFormat bookFormat, String username, String listId) {

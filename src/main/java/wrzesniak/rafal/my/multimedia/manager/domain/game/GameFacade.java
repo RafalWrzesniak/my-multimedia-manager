@@ -27,7 +27,7 @@ public class GameFacade extends DefaultProductService<GameWithUserDetailsDto, Ga
                        GameCreatorService gameCreatorService,
                        ContentListDynamoService contentListDynamoService) {
 
-        super(GAME_LIST, GameListWithUserDetails::of, contentListDynamoService, gameCreatorService, gameDynamoRepository);
+        super(GAME_LIST, GameListWithUserDetails::of, GameWithUserDetailsDto.FIELDS, contentListDynamoService, gameCreatorService, gameDynamoRepository);
         this.gameCreatorService = gameCreatorService;
     }
 

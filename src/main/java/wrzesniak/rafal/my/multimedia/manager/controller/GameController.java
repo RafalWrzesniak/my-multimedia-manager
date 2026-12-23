@@ -1,23 +1,19 @@
 package wrzesniak.rafal.my.multimedia.manager.controller;
 
-import static wrzesniak.rafal.my.multimedia.manager.util.ProductUrls.normalize;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.GameFacade;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.objects.GameDynamo;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.objects.GamePlatform;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.user.details.GameListWithUserDetails;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.user.details.GameUserDetailsDynamo;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.user.details.GameWithUserDetailsDto;
-import wrzesniak.rafal.my.multimedia.manager.util.JwtTokenDecoder;
 
 import java.time.LocalDate;
 import java.util.Optional;
 
-import static wrzesniak.rafal.my.multimedia.manager.util.JwtTokenDecoder.TOKEN_HEADER;
+import static wrzesniak.rafal.my.multimedia.manager.util.ProductUrls.normalize;
 import static wrzesniak.rafal.my.multimedia.manager.util.StringFunctions.toURL;
 
 @Validated
@@ -26,20 +22,17 @@ import static wrzesniak.rafal.my.multimedia.manager.util.StringFunctions.toURL;
 public class GameController extends BaseProductController<GameWithUserDetailsDto, GameUserDetailsDynamo, GameListWithUserDetails, GameDynamo> {
 
     private final GameFacade gameFacade;
-    private final JwtTokenDecoder jwtTokenDecoder;
 
-    public GameController(GameFacade gameFacade, JwtTokenDecoder jwtTokenDecoder) {
-        super(gameFacade, jwtTokenDecoder);
+    public GameController(GameFacade gameFacade) {
+        super(gameFacade);
         this.gameFacade = gameFacade;
-        this.jwtTokenDecoder = jwtTokenDecoder;
     }
 
     @PostMapping("/createGameUrl")
-    public GameWithUserDetailsDto createProductFromUrl(@RequestParam String url,
-                                                       @RequestParam(required = false) GamePlatform gamePlatform,
-                                                       @RequestParam(required = false) String listId,
-                                                       @RequestHeader(TOKEN_HEADER) String jwtToken) {
-        String username = jwtTokenDecoder.parseUsernameFromAuthorizationHeader(jwtToken);
+    public GameWithUserDetailsDto createGameFromUrl(@RequestParam String url,
+                                                    @RequestParam(required = false) GamePlatform gamePlatform,
+                                                    @RequestParam(required = false) String listId,
+                                                    @CurrentUser String username) {
         return gameFacade.createGameFromUrl(normalize(toURL(url)), gamePlatform, username, listId);
     }
 
@@ -47,32 +40,16 @@ public class GameController extends BaseProductController<GameWithUserDetailsDto
     public void markGameAsFinished(@RequestParam String gameId,
                                    @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate finishDate,
                                    @RequestParam(required = false) Integer playedHours,
-                                   @RequestHeader(TOKEN_HEADER) String jwtToken) {
-        super.markProductAsFinished(gameId, finishDate, jwtToken);
-        String username = jwtTokenDecoder.parseUsernameFromAuthorizationHeader(jwtToken);
+                                   @CurrentUser String username) {
+        gameFacade.markProductAsFinished(gameId, finishDate, username);
         Optional.ofNullable(playedHours).ifPresent(timeSpent -> gameFacade.setHoursPlayedForUser(gameId, timeSpent, username));
     }
 
     @PostMapping("/platform")
     public void setGamePlatform(@RequestParam String gameId,
                                 @RequestParam GamePlatform gamePlatform,
-                                @RequestHeader(TOKEN_HEADER) String jwtToken) {
-        String username = jwtTokenDecoder.parseUsernameFromAuthorizationHeader(jwtToken);
+                                @CurrentUser String username) {
         gameFacade.setPlatformForUserGame(gameId, gamePlatform, username);
-    }
-
-    @Override
-    public GameWithUserDetailsDto createProductFromUrl(@RequestParam String url,
-                                                       @RequestParam(required = false) String listId,
-                                                       @RequestHeader(TOKEN_HEADER) String jwtToken) {
-        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Use /game/createGameUrl");
-    }
-
-    @Override
-    public void markProductAsFinished(@RequestParam String id,
-                                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate finishDate,
-                                      @RequestHeader(TOKEN_HEADER) String jwtToken) {
-        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Use /game/finishGame");
     }
 
 }

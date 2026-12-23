@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
 import wrzesniak.rafal.my.multimedia.manager.domain.content.ContentListDynamo;
 import wrzesniak.rafal.my.multimedia.manager.domain.content.ContentListType;
+import wrzesniak.rafal.my.multimedia.manager.domain.content.ListWithUserDetails;
 
 import java.util.List;
 
@@ -15,7 +16,7 @@ import static wrzesniak.rafal.my.multimedia.manager.domain.content.ContentListTy
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
-public class GameListWithUserDetails {
+public class GameListWithUserDetails implements ListWithUserDetails {
 
     @EqualsAndHashCode.Include
     String id;

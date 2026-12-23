@@ -1,8 +1,6 @@
 package wrzesniak.rafal.my.multimedia.manager.web.gryonline;
 
 import dev.failsafe.RetryPolicy;
-import java.net.URL;
-import java.time.LocalDate;
 import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,7 +9,11 @@ import tools.jackson.databind.json.JsonMapper;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.objects.GameDynamo;
 import wrzesniak.rafal.my.multimedia.manager.domain.game.objects.GamePlatform;
 import wrzesniak.rafal.my.multimedia.manager.domain.mapper.DtoMapper;
+import wrzesniak.rafal.my.multimedia.manager.web.PageFetcher;
 import wrzesniak.rafal.my.multimedia.manager.web.WebOperations;
+
+import java.net.URL;
+import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -29,7 +31,8 @@ class GryOnlineServiceParsingTest {
              "gamePlatform": ["PC Windows", "PlayStation 2", "Xbox One", "Nintendo Switch"]}}""";
 
     private final WebOperations webOperations = mock(WebOperations.class);
-    private final GryOnlineService service = new GryOnlineService(JsonMapper.builder().build(), webOperations, RetryPolicy.ofDefaults());
+    private final GryOnlineService service = new GryOnlineService(JsonMapper.builder().build(),
+            new PageFetcher(webOperations, RetryPolicy.ofDefaults()));
 
     @Test
     void shouldSkipUnsupportedPlatformsAndKeepTheGame() throws Exception {
