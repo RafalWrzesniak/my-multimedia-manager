@@ -2,7 +2,6 @@ package wrzesniak.rafal.my.multimedia.manager.domain.product;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import software.amazon.awssdk.utils.Pair;
 import wrzesniak.rafal.my.multimedia.manager.domain.content.ContentListDynamo;
 import wrzesniak.rafal.my.multimedia.manager.domain.content.ContentListDynamoService;
 import wrzesniak.rafal.my.multimedia.manager.domain.content.ContentListType;
@@ -14,12 +13,9 @@ import wrzesniak.rafal.my.multimedia.manager.util.TriFunction;
 import java.lang.reflect.Field;
 import java.net.URL;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.BiFunction;
 
-import static wrzesniak.rafal.my.multimedia.manager.controller.BaseProductController.PAGE_SIZE;
 import static wrzesniak.rafal.my.multimedia.manager.domain.content.ContentListType.MOVIE_LIST;
 
 
@@ -33,7 +29,6 @@ public class DefaultProductService<
 
     private final ContentListType contentListType;
     private final TriFunction<ContentListDynamo, List<PRODUCT_WITH_USER_DETAILS>, Integer, LIST_DETAILED_PRODUCTS> mergeListWithDetailedProductsFunction;
-    private final BiFunction<SimpleItem, PRODUCT_USER_DETAILS, PRODUCT_WITH_USER_DETAILS> mergeSimpleItemWithUserDetails;
 
     private final ContentListDynamoService contentListDynamoService;
     private final ProductCreatorService<PRODUCT_WITH_USER_DETAILS> productCreatorService;
@@ -126,10 +121,6 @@ public class DefaultProductService<
         return dynamoDbProductRepository.getProductUserDetails(productId, username);
     }
 
-    protected PRODUCT_USER_DETAILS getProductUserDetailsWithoutCache(String productId, String username) {
-        return dynamoDbProductRepository.getProductUserDetailsWithoutCache(productId, username);
-    }
-
     protected void updateUserProductDetails(PRODUCT_USER_DETAILS userDetails, String username) {
         dynamoDbProductRepository.updateUserDetails(userDetails, username);
     }
@@ -190,25 +181,6 @@ public class DefaultProductService<
     public LIST_DETAILED_PRODUCTS getListWithFullProductDetails(ContentListDynamo contentList, String username) {
         List<PRODUCT_WITH_USER_DETAILS> allProductsForList = getAllProductsForList(contentList.getListId(), username);
         return mergeListWithDetailedProductsFunction.apply(contentList, allProductsForList, allProductsForList.size());
-    }
-
-
-    public LIST_DETAILED_PRODUCTS getListWithEnrichedProductsForPageSize(ContentListDynamo contentList, String username) {
-        int numberOfItemsToParsed = Math.min(Integer.parseInt(PAGE_SIZE), contentList.getItems().size());
-        List<SimpleItem> itemsToParse = contentList.getItems().subList(0, numberOfItemsToParsed);
-        List<PRODUCT_WITH_USER_DETAILS> detailsForItems = new ArrayList<>(itemsToParse.stream()
-                .map(simpleItem -> Pair.of(simpleItem, getProductUserDetailsWithoutCache(simpleItem.getId(), username)))
-                .map(pair -> mergeSimpleItemWithUserDetails.apply(pair.left(), pair.right()))
-                .toList());
-
-        if(contentList.getItems().size() > Integer.parseInt(PAGE_SIZE)) {
-            List<SimpleItem> simpleItemsWithoutDetails = contentList.getItems().subList(numberOfItemsToParsed, contentList.getItems().size());
-            List<PRODUCT_WITH_USER_DETAILS> list = simpleItemsWithoutDetails.stream()
-                    .map(simpleItem -> mergeSimpleItemWithUserDetails.apply(simpleItem, null))
-                    .toList();
-            detailsForItems.addAll(list);
-        }
-        return mergeListWithDetailedProductsFunction.apply(contentList, detailsForItems, detailsForItems.size());
     }
 
 }

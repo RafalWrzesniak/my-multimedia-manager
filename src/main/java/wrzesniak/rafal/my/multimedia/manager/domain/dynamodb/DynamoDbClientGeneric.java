@@ -92,8 +92,4 @@ public class DynamoDbClientGeneric<TYPE> {
         log.info("Removing item with id: {}: {}", partitionKey, sortKey);
         getItemById(partitionKey, sortKey).ifPresent(table::deleteItem);
     }
-
-    public List<TYPE> scan() {
-        return table.scan().items().stream().toList();
-    }
 }

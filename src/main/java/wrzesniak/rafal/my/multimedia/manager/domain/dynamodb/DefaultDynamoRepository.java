@@ -62,11 +62,6 @@ public class DefaultDynamoRepository<
                 .orElse(createNewUserDetailsFunction.apply(username, productId));
     }
 
-    public PRODUCT_USER_DETAILS getProductUserDetailsWithoutCache(String productId, String username) {
-        return productUserDetailsDynamoClient.getItemById(username, productId)
-            .orElse(createNewUserDetailsFunction.apply(username, productId));
-    }
-
     public PRODUCT_USER_DETAILS updateUserDetails(PRODUCT_USER_DETAILS productUserDetails, String username) {
         log.info("Updating product user details {}", productUserDetails);
         productUserDetailsDynamoClient.updateItem(productUserDetails.withUpdatedOn(LocalDateTime.now()));

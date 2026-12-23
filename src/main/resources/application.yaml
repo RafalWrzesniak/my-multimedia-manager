@@ -14,14 +14,6 @@ application:
   cors:
     # Overridden on AWS by the APPLICATION_CORS_ALLOWED_ORIGINS variable in template.yaml.
     allowed-origins: http://localhost:3000
-  filmweb:
-    link:
-      url: https://www.filmweb.pl
-      prefix:
-        movie: /film/
-        actor: /person/
-    search: search?q=
-
   lubimy-czytac:
     default-description: Ta książka nie ma opisu..
     unknown-publisher: Nieznany wydawca
