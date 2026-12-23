@@ -2,6 +2,7 @@ package wrzesniak.rafal.my.multimedia.manager.domain.movie.user.details;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.*;
+import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
@@ -23,6 +24,7 @@ public class MovieUserDetailsDynamo extends ProductUserDetailsAbstract<MovieUser
     private LocalDate watchedOn;
     private LocalDateTime createdOn;
     private LocalDateTime updatedOn;
+    private Long version;
 
     public MovieUserDetailsDynamo(String username, String movieId) {
         this.username = username;
@@ -39,6 +41,12 @@ public class MovieUserDetailsDynamo extends ProductUserDetailsAbstract<MovieUser
     @DynamoDbSortKey
     public String getMovieId() {
         return movieId;
+    }
+
+    @JsonIgnore
+    @DynamoDbVersionAttribute
+    public Long getVersion() {
+        return version;
     }
 
     @Override

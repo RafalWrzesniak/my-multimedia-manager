@@ -8,8 +8,14 @@ import wrzesniak.rafal.my.multimedia.manager.domain.product.ProductUserDetailsAb
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiFunction;
+import java.util.function.UnaryOperator;
+
+import static java.util.function.Function.identity;
+import static java.util.stream.Collectors.toMap;
+import static wrzesniak.rafal.my.multimedia.manager.domain.dynamodb.OptimisticLocking.repeatOnConflict;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -30,10 +36,12 @@ public class DefaultDynamoRepository<
     }
 
     public void createOrUpdateUserDetailsFor(String productId, String username) {
-        PRODUCT_USER_DETAILS userDetails = productUserDetailsDynamoClient.getItemById(username, productId)
-                .map(userDetails1 -> userDetails1.withUpdatedOn(LocalDateTime.now()))
-                .orElse(createNewUserDetailsFunction.apply(username, productId));
-        productUserDetailsDynamoClient.saveItem(userDetails);
+        repeatOnConflict(() -> {
+            PRODUCT_USER_DETAILS userDetails = productUserDetailsDynamoClient.getLatestItemById(username, productId)
+                    .map(existingDetails -> existingDetails.withUpdatedOn(LocalDateTime.now()))
+                    .orElseGet(() -> createNewUserDetailsFunction.apply(username, productId));
+            productUserDetailsDynamoClient.saveItem(userDetails);
+        });
     }
 
     public Optional<PRODUCT_WITH_USER_DETAILS> getById(String productId, String username) {
@@ -42,18 +50,39 @@ public class DefaultDynamoRepository<
         return product.map(prod -> mergeProductWithUserDetails.apply(prod, userDetails));
     }
 
+    public List<PRODUCT_WITH_USER_DETAILS> getByIds(List<String> productIds, String username) {
+        Map<String, PRODUCT> products = getRawProductsByIds(productIds);
+        Map<String, PRODUCT_USER_DETAILS> userDetails = productUserDetailsDynamoClient.getItemsByIds(username, productIds).stream()
+                .collect(toMap(PRODUCT_USER_DETAILS::getId, identity()));
+        return productIds.stream()
+                .filter(products::containsKey)
+                .map(id -> mergeProductWithUserDetails.apply(products.get(id),
+                        Optional.ofNullable(userDetails.get(id)).orElseGet(() -> createNewUserDetailsFunction.apply(username, id))))
+                .toList();
+    }
+
+    private Map<String, PRODUCT> getRawProductsByIds(List<String> productIds) {
+        return productDynamoClient.getItemsByIds(productIds).stream()
+                .collect(toMap(PRODUCT::getId, identity()));
+    }
+
     public PRODUCT_WITH_USER_DETAILS mergeProductWithDetails(PRODUCT product, PRODUCT_USER_DETAILS userDetails) {
         return mergeProductWithUserDetails.apply(product, userDetails);
     }
 
     public List<PRODUCT_WITH_USER_DETAILS> findRecentlyDone(int limit, String username, String controllerType) {
         log.info("Finding {} recently done for {}", controllerType, username);
-        return productUserDetailsDynamoClient.findObjectsByPartitionKey(username).stream()
+        List<PRODUCT_USER_DETAILS> recentlyDone = productUserDetailsDynamoClient.findObjectsByPartitionKey(username).stream()
                 .filter(userDetails -> userDetails.getFinishedOn() != null)
                 .sorted((m1, m2) -> m2.getFinishedOn().compareTo(m1.getFinishedOn()))
                 .limit(limit)
-                .map(userDetails -> getById(userDetails.getId(), username))
-                .flatMap(Optional::stream)
+                .toList();
+        Map<String, PRODUCT> products = getRawProductsByIds(recentlyDone.stream()
+                .map(PRODUCT_USER_DETAILS::getId)
+                .toList());
+        return recentlyDone.stream()
+                .filter(userDetails -> products.containsKey(userDetails.getId()))
+                .map(userDetails -> mergeProductWithUserDetails.apply(products.get(userDetails.getId()), userDetails))
                 .toList();
     }
 
@@ -62,10 +91,13 @@ public class DefaultDynamoRepository<
                 .orElse(createNewUserDetailsFunction.apply(username, productId));
     }
 
-    public PRODUCT_USER_DETAILS updateUserDetails(PRODUCT_USER_DETAILS productUserDetails, String username) {
-        log.info("Updating product user details {}", productUserDetails);
-        productUserDetailsDynamoClient.updateItem(productUserDetails.withUpdatedOn(LocalDateTime.now()));
-        return productUserDetails;
+
+    public void changeUserDetails(String productId, String username, UnaryOperator<PRODUCT_USER_DETAILS> change) {
+        repeatOnConflict(() -> {
+            PRODUCT_USER_DETAILS userDetails = productUserDetailsDynamoClient.getLatestItemById(username, productId)
+                    .orElseGet(() -> createNewUserDetailsFunction.apply(username, productId));
+            productUserDetailsDynamoClient.updateItem(change.apply(userDetails).withUpdatedOn(LocalDateTime.now()));
+        });
     }
 
     public Optional<PRODUCT> getRawProductById(String productId) {

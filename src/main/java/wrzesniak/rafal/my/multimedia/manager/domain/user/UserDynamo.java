@@ -1,6 +1,8 @@
 package wrzesniak.rafal.my.multimedia.manager.domain.user;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.*;
+import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
@@ -27,6 +29,7 @@ public class UserDynamo {
     private List<LocalDateTime> loggedInTimestamps;
     @ToString.Exclude
     private List<SyncInfo> lastSynchronization;
+    private Long version;
 
     public UserDynamo(String username, String preferredUsername, String email) {
         this.username = username;
@@ -56,6 +59,12 @@ public class UserDynamo {
     @DynamoDbPartitionKey
     public String getUsername() {
         return username;
+    }
+
+    @JsonIgnore
+    @DynamoDbVersionAttribute
+    public Long getVersion() {
+        return version;
     }
 
     @DynamoDbConvertedBy(SynchronizationConverter.class)

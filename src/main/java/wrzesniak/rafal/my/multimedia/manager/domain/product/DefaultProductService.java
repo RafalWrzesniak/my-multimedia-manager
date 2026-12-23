@@ -14,6 +14,8 @@ import java.net.URL;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 
 import static wrzesniak.rafal.my.multimedia.manager.domain.content.ContentListType.MOVIE_LIST;
 
@@ -57,10 +59,8 @@ public class DefaultProductService<
 
     public void markProductAsFinished(String productId, LocalDate finishDate, String username) {
         LocalDate realFinishDate = Optional.ofNullable(finishDate).orElse(LocalDate.now());
-        PRODUCT_USER_DETAILS productUserDetails = getProductUserDetails(productId, username);
-        PRODUCT_USER_DETAILS updatedDetails = productUserDetails.withFinishedOn(realFinishDate);
         log.info("Marking {} as finished on {} for {}", productId, realFinishDate, username);
-        updateUserProductDetails(updatedDetails, username);
+        changeUserDetails(productId, username, details -> details.withFinishedOn(realFinishDate));
     }
 
     public Optional<PRODUCT_WITH_USER_DETAILS> getById(String id, String username) {
@@ -76,14 +76,10 @@ public class DefaultProductService<
         String propertyValue = filtering ? requestedPropertyValue : null;
         List<PRODUCT_WITH_USER_DETAILS> foundProducts;
         if(("title".equals(propertyName) && !list.getContentListType().equals(MOVIE_LIST)) || "polishTitle".equals(propertyName)) {
-            foundProducts = list.getItems().stream()
-                    .filter(simpleItem -> simpleItem.getTitle().toLowerCase().contains(propertyValue.toLowerCase()))
-                    .map(simpleItem -> getById(simpleItem.getId(), username))
-                    .flatMap(Optional::stream)
-                    .toList();
+            foundProducts = getProducts(list.getItems().stream()
+                    .filter(simpleItem -> simpleItem.getTitle().toLowerCase().contains(propertyValue.toLowerCase())), username);
         } else {
-            List<PRODUCT_WITH_USER_DETAILS> allProducts = getAllProductsForList(listId, username);
-            foundProducts = allProducts.stream()
+            foundProducts = getProducts(list.getItems().stream(), username).stream()
                     .filter(product -> !filtering || productFields.contains(product, propertyName, propertyValue))
                     .toList();
         }
@@ -116,20 +112,12 @@ public class DefaultProductService<
         contentListDynamoService.removeProductFromList(productId, listId, username);
     }
 
-    protected PRODUCT_USER_DETAILS getProductUserDetails(String productId, String username) {
-        return dynamoDbProductRepository.getProductUserDetails(productId, username);
+    protected void changeUserDetails(String productId, String username, UnaryOperator<PRODUCT_USER_DETAILS> change) {
+        dynamoDbProductRepository.changeUserDetails(productId, username, change);
     }
 
-    protected void updateUserProductDetails(PRODUCT_USER_DETAILS userDetails, String username) {
-        dynamoDbProductRepository.updateUserDetails(userDetails, username);
-    }
-
-    public List<PRODUCT_WITH_USER_DETAILS> getAllProductsForList(String listId, String username) {
-        return contentListDynamoService.getListById(listId, username).getItems().parallelStream()
-                .map(SimpleItem::getId)
-                .map((String id) -> getById(id, username))
-                .flatMap(Optional::stream)
-                .toList();
+    private List<PRODUCT_WITH_USER_DETAILS> getProducts(Stream<SimpleItem> items, String username) {
+        return dynamoDbProductRepository.getByIds(items.map(SimpleItem::getId).toList(), username);
     }
 
     public void renameList(String listId, String newListName, String username) {
@@ -138,7 +126,7 @@ public class DefaultProductService<
     }
 
     public LIST_DETAILED_PRODUCTS getListWithFullProductDetails(ContentListDynamo contentList, String username) {
-        List<PRODUCT_WITH_USER_DETAILS> allProductsForList = getAllProductsForList(contentList.getListId(), username);
+        List<PRODUCT_WITH_USER_DETAILS> allProductsForList = getProducts(contentList.getItems().stream(), username);
         return mergeListWithDetailedProductsFunction.apply(contentList, allProductsForList, allProductsForList.size());
     }
 

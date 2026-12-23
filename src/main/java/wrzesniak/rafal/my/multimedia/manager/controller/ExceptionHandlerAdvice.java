@@ -9,6 +9,7 @@ import org.springframework.validation.BindException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import wrzesniak.rafal.my.multimedia.manager.domain.error.BasicApplicationException;
+import wrzesniak.rafal.my.multimedia.manager.domain.error.ConcurrentUpdateException;
 import wrzesniak.rafal.my.multimedia.manager.domain.error.InvalidTokenException;
 import wrzesniak.rafal.my.multimedia.manager.domain.error.ProductNotFoundException;
 
@@ -36,6 +37,11 @@ public class ExceptionHandlerAdvice {
     @ExceptionHandler(ProductNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleProductNotFound(ProductNotFoundException e) {
         return buildResponseEntity(HttpStatus.NOT_FOUND, List.of(e.getClass().getSimpleName()));
+    }
+
+    @ExceptionHandler(ConcurrentUpdateException.class)
+    public ResponseEntity<Map<String, Object>> handleConcurrentUpdate(ConcurrentUpdateException e) {
+        return buildResponseEntity(HttpStatus.CONFLICT, List.of(e.getClass().getSimpleName()));
     }
 
     @ExceptionHandler(InvalidTokenException.class)

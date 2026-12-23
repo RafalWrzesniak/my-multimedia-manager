@@ -61,7 +61,7 @@ class BookFacadeTest {
 
         // then
         assertThat(result.bookFormat()).isEqualTo(Digital);
-        verify(bookRepository).updateUserDetails(argThat(details -> details.getBookFormat() == Digital), eq(USERNAME));
+        verify(bookRepository).changeUserDetails(eq(BOOK_ID), eq(USERNAME), argThat(change -> change.apply(userDetails).getBookFormat() == Digital));
         verify(contentListDynamoService).addProductToAllProductsList(any(), eq(BOOK_LIST), eq(USERNAME));
         verify(contentListDynamoService).addProductToList(any(), eq("list-1"), eq(USERNAME));
     }
@@ -78,6 +78,6 @@ class BookFacadeTest {
         bookFacade.createBookFromUrl(BOOK_URL, null, USERNAME, null);
 
         // then
-        verify(bookRepository, never()).updateUserDetails(any(), any());
+        verify(bookRepository, never()).changeUserDetails(any(), any(), any());
     }
 }

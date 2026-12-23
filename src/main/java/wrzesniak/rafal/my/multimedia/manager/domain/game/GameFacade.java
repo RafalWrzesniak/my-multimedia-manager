@@ -41,17 +41,13 @@ public class GameFacade extends DefaultProductService<GameWithUserDetailsDto, Ga
 
 
     public void setPlatformForUserGame(String gameId, GamePlatform gamePlatform, String username) {
-        GameUserDetailsDynamo gameDetails = super.getProductUserDetails(gameId, username);
-        gameDetails.setGamePlatform(gamePlatform);
-        log.info("Marking game `{}` as playing on {}", gameId, gameDetails.getGamePlatform());
-        super.updateUserProductDetails(gameDetails, username);
+        log.info("Marking game `{}` as playing on {}", gameId, gamePlatform);
+        super.changeUserDetails(gameId, username, details -> details.withGamePlatform(gamePlatform));
     }
 
     public void setHoursPlayedForUser(String gameId, int playedHours, String username) {
-        GameUserDetailsDynamo gameDetails = super.getProductUserDetails(gameId, username);
-        gameDetails.setPlayedHours(playedHours);
-        log.info("Marking game `{}` as spent on {} hours", gameId, gameDetails.getPlayedHours());
-        super.updateUserProductDetails(gameDetails, username);
+        log.info("Marking game `{}` as spent on {} hours", gameId, playedHours);
+        super.changeUserDetails(gameId, username, details -> details.withPlayedHours(playedHours));
     }
 
 }

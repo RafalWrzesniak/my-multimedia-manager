@@ -37,10 +37,8 @@ public class BookFacade extends DefaultProductService<BookWithUserDetailsDto, Bo
     }
 
     public void setFormatForUserBook(String bookId, BookFormat bookFormat, String username) {
-        BookUserDetailsDynamo bookDetails = super.getProductUserDetails(bookId, username);
-        bookDetails.setBookFormat(bookFormat);
         log.info("Marking book `{}` as reading on {}", bookId, bookFormat);
-        super.updateUserProductDetails(bookDetails, username);
+        super.changeUserDetails(bookId, username, details -> details.withBookFormat(bookFormat));
     }
 
 }

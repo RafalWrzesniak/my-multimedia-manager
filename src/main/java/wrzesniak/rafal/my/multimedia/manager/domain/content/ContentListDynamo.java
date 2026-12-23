@@ -1,7 +1,9 @@
 package wrzesniak.rafal.my.multimedia.manager.domain.content;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
+import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
@@ -27,6 +29,7 @@ public class ContentListDynamo {
     private boolean isAllContentList;
     @ToString.Exclude
     private List<SimpleItem> items;
+    private Long version;
 
     public ContentListDynamo(String name, String username, ContentListType contentListType, boolean isAllContentList) {
         this.listId = UUID.randomUUID().toString();
@@ -60,6 +63,12 @@ public class ContentListDynamo {
     @JsonProperty("id")
     public String getListId() {
         return listId;
+    }
+
+    @JsonIgnore
+    @DynamoDbVersionAttribute
+    public Long getVersion() {
+        return version;
     }
 
     @JsonProperty("name")

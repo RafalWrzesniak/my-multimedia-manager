@@ -2,6 +2,7 @@ package wrzesniak.rafal.my.multimedia.manager.domain.game.user.details;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.*;
+import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
@@ -26,6 +27,7 @@ public class GameUserDetailsDynamo extends ProductUserDetailsAbstract<GameUserDe
     private Integer playedHours;
     private LocalDateTime createdOn;
     private LocalDateTime updatedOn;
+    private Long version;
 
     public GameUserDetailsDynamo(String username, String gameId) {
         this.username = username;
@@ -42,6 +44,12 @@ public class GameUserDetailsDynamo extends ProductUserDetailsAbstract<GameUserDe
     @DynamoDbSortKey
     public String getGameId() {
         return gameId;
+    }
+
+    @JsonIgnore
+    @DynamoDbVersionAttribute
+    public Long getVersion() {
+        return version;
     }
 
     @Override

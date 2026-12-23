@@ -20,8 +20,10 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
 
 import static wrzesniak.rafal.my.multimedia.manager.domain.content.ContentListType.*;
+import static wrzesniak.rafal.my.multimedia.manager.domain.dynamodb.OptimisticLocking.repeatOnConflict;
 
 @Slf4j
 @Service
@@ -49,15 +51,12 @@ public class UserService {
     }
 
     public void setSynchronizationInfo(String username, SyncInfo syncInfo) {
-        UserDynamo userDynamo = userDynamoDb.getItemById(username).orElseThrow(NoSuchUserException::new);
-        userDynamo.addNewSynchronization(syncInfo);
-        userDynamoDb.saveItem(userDynamo);
+        changeUser(username, user -> user.addNewSynchronization(syncInfo));
     }
 
     public UserLists fetchNeededListData(String username, SyncInfoWrapper syncInfoWrapper) {
-        UserDynamo userDynamo = userDynamoDb.getItemById(username).orElseThrow(NoSuchUserException::new);
+        UserDynamo userDynamo = changeUser(username, UserDynamo::markedLoggedIn);
         log.info("Starts fetching basic list info for {}", userDynamo.getPreferredUsername());
-        markUserLoggedIn(userDynamo.getUsername());
         List<ContentListDynamo> rawLists;
         List<String> removedListIds = new ArrayList<>();
         if(syncFromUiUpToDateOrNewerThanLatestOnServer(syncInfoWrapper.syncInfo(), userDynamo) && syncInfoWrapper.currentLists() != null) {
@@ -204,10 +203,13 @@ public class UserService {
     }
 
 
-    private void markUserLoggedIn(String username) {
-        UserDynamo userDynamo = userDynamoDb.getItemById(username).orElseThrow(NoSuchUserException::new);
-        userDynamo.markedLoggedIn();
-        userDynamoDb.saveItem(userDynamo);
+    private UserDynamo changeUser(String username, Consumer<UserDynamo> change) {
+        return repeatOnConflict(() -> {
+            UserDynamo user = userDynamoDb.getLatestItemById(username).orElseThrow(NoSuchUserException::new);
+            change.accept(user);
+            userDynamoDb.saveItem(user);
+            return user;
+        });
     }
 
 }

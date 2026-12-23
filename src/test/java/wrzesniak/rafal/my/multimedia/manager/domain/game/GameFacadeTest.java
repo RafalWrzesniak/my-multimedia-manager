@@ -62,7 +62,7 @@ class GameFacadeTest {
         // then
         assertThat(result.userGamePlatform()).isEqualTo(PS5);
         verify(gameCreatorService, never()).createProductFromUrl(any(), any());
-        verify(gameRepository).updateUserDetails(argThat(details -> details.getGamePlatform() == PS5), eq(USERNAME));
+        verify(gameRepository).changeUserDetails(eq(GAME_ID), eq(USERNAME), argThat(change -> change.apply(userDetails).getGamePlatform() == PS5));
         verify(contentListDynamoService).addProductToAllProductsList(any(), eq(GAME_LIST), eq(USERNAME));
         verify(contentListDynamoService).addProductToList(any(), eq("list-1"), eq(USERNAME));
     }
@@ -80,7 +80,7 @@ class GameFacadeTest {
 
         // then
         assertThat(result).isEqualTo(createdGame);
-        verify(gameRepository, never()).updateUserDetails(any(), any());
+        verify(gameRepository, never()).changeUserDetails(any(), any(), any());
         verify(contentListDynamoService, never()).addProductToList(any(), any(), any());
     }
 }

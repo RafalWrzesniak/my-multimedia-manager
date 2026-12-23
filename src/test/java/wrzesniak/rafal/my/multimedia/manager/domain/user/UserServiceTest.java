@@ -58,7 +58,7 @@ public class UserServiceTest {
         // given
         SyncInfo lastUiSyncInfo = new SyncInfo(null, null);
         USER_DYNAMO.setLastSynchronization(List.of(new SyncInfo(LocalDateTime.now().minusDays(1), List.of("id1"))));
-        when(userDynamoDb.getItemById(USERNAME)).thenReturn(Optional.of(USER_DYNAMO));
+        when(userDynamoDb.getLatestItemById(USERNAME)).thenReturn(Optional.of(USER_DYNAMO));
         when(contentListDynamoService.getAllContentLists(USERNAME)).thenReturn(List.of(EMPTY_BOOK_LIST));
         // then
         userService.fetchNeededListData(USERNAME, new SyncInfoWrapper(lastUiSyncInfo, null));
@@ -72,7 +72,7 @@ public class UserServiceTest {
     void shouldFetchAllDataWhenSyncInfoInRequestIsNull() {
         // given
         USER_DYNAMO.setLastSynchronization(List.of(new SyncInfo(LocalDateTime.now().minusDays(1), List.of("id1"))));
-        when(userDynamoDb.getItemById(USERNAME)).thenReturn(Optional.of(USER_DYNAMO));
+        when(userDynamoDb.getLatestItemById(USERNAME)).thenReturn(Optional.of(USER_DYNAMO));
         when(contentListDynamoService.getAllContentLists(USERNAME)).thenReturn(List.of(EMPTY_BOOK_LIST));
         // then
         userService.fetchNeededListData(USERNAME, new SyncInfoWrapper(null, null));
@@ -87,7 +87,7 @@ public class UserServiceTest {
         // given
         SyncInfo lastUiSyncInfo = new SyncInfo(null, null);
         USER_DYNAMO.setLastSynchronization(List.of(new SyncInfo(LocalDateTime.now().minusDays(1), List.of("id1"))));
-        when(userDynamoDb.getItemById(USERNAME)).thenReturn(Optional.of(USER_DYNAMO));
+        when(userDynamoDb.getLatestItemById(USERNAME)).thenReturn(Optional.of(USER_DYNAMO));
         when(contentListDynamoService.getAllContentLists(USERNAME)).thenReturn(List.of());
         when(contentListDynamoService.createContentList(BOOK_LIST.getAllProductsListName(), USERNAME, BOOK_LIST, true)).thenReturn(EMPTY_BOOK_LIST);
         when(contentListDynamoService.createContentList(MOVIE_LIST.getAllProductsListName(), USERNAME, MOVIE_LIST, true)).thenReturn(EMPTY_MOVIE_LIST);
@@ -106,7 +106,7 @@ public class UserServiceTest {
     void shouldFetchAllDataWhenSyncInfoInRequestPresentButItIsNotInDb() {
         // given
         USER_DYNAMO.setLastSynchronization(List.of());
-        when(userDynamoDb.getItemById(USERNAME)).thenReturn(Optional.of(USER_DYNAMO));
+        when(userDynamoDb.getLatestItemById(USERNAME)).thenReturn(Optional.of(USER_DYNAMO));
         when(contentListDynamoService.getAllContentLists(USERNAME)).thenReturn(List.of(EMPTY_BOOK_LIST));
         // then
         userService.fetchNeededListData(USERNAME, new SyncInfoWrapper(new SyncInfo(LocalDateTime.now(), List.of("id1")), null));
@@ -128,7 +128,7 @@ public class UserServiceTest {
                 new SyncInfo(lastUiSyncDateTime.plusDays(1), List.of("id4")),
                 new SyncInfo(lastUiSyncDateTime.plusDays(2), List.of("id4", "id5"))
         ));
-        when(userDynamoDb.getItemById(USERNAME)).thenReturn(Optional.of(USER_DYNAMO));
+        when(userDynamoDb.getLatestItemById(USERNAME)).thenReturn(Optional.of(USER_DYNAMO));
         when(contentListDynamoService.getAllContentLists(USERNAME)).thenReturn(List.of(EMPTY_BOOK_LIST));
 
         // when
@@ -151,7 +151,7 @@ public class UserServiceTest {
                 new SyncInfo(lastUiSyncDateTime.minusDays(2), List.of("id3")),
                 new SyncInfo(lastUiSyncDateTime.minusDays(3), List.of("id1", "id2"))
         ));
-        when(userDynamoDb.getItemById(USERNAME)).thenReturn(Optional.of(USER_DYNAMO));
+        when(userDynamoDb.getLatestItemById(USERNAME)).thenReturn(Optional.of(USER_DYNAMO));
         when(contentListDynamoService.getListById("id4", USERNAME)).thenReturn(EMPTY_BOOK_LIST);
         when(contentListDynamoService.getListById("id5", USERNAME)).thenReturn(EMPTY_GAME_LIST);
         when(contentListDynamoService.getListIds(USERNAME)).thenReturn(Set.of("id1", "id2", "id3", "id4", "id5"));
@@ -183,7 +183,7 @@ public class UserServiceTest {
         LocalDateTime lastServerSync = LocalDateTime.of(2024, 7, 5, 16, 0);
         UserDynamo user = new UserDynamo(USERNAME, USERNAME, "mail");
         user.setLastSynchronization(List.of(new SyncInfo(lastServerSync, List.of("own"))));
-        when(userDynamoDb.getItemById(USERNAME)).thenReturn(Optional.of(user));
+        when(userDynamoDb.getLatestItemById(USERNAME)).thenReturn(Optional.of(user));
         when(contentListDynamoService.getListIds(USERNAME)).thenReturn(Set.of("own"));
         UserLists uiLists = new UserLists(
                 List.of(BookListWithUserDetails.of(EMPTY_BOOK_LIST, null, 0).withId("own"),
@@ -205,7 +205,7 @@ public class UserServiceTest {
     void shouldFetchFromDbAndIgnoreUiListsWhenUserHasNoSyncOnServer() {
         // given
         UserDynamo user = new UserDynamo(USERNAME, USERNAME, "mail");
-        when(userDynamoDb.getItemById(USERNAME)).thenReturn(Optional.of(user));
+        when(userDynamoDb.getLatestItemById(USERNAME)).thenReturn(Optional.of(user));
         when(contentListDynamoService.getAllContentLists(USERNAME)).thenReturn(List.of(EMPTY_BOOK_LIST, EMPTY_MOVIE_LIST, EMPTY_GAME_LIST));
         when(contentListDynamoService.getListIds(USERNAME)).thenReturn(Set.of(EMPTY_BOOK_LIST.getListId()));
         UserLists uiLists = new UserLists(

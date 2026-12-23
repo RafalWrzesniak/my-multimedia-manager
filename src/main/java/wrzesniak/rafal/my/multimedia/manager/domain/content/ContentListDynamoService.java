@@ -12,6 +12,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import static wrzesniak.rafal.my.multimedia.manager.domain.dynamodb.OptimisticLocking.repeatOnConflict;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -21,13 +23,15 @@ public class ContentListDynamoService {
 
 
     public void addProductToList(SimpleItem product, String listId, String username) {
-        ContentListDynamo list = getListById(listId, username);
-        if(list.addItem(product)) {
-            log.info("Product {} added to list {}", product.getTitle(), list.getListName());
-            listClient.updateItem(list);
-        } else {
-            log.info("Product {} already on the list {}", product.getTitle(), list.getListName());
-        }
+        repeatOnConflict(() -> {
+            ContentListDynamo list = getLatestListById(listId, username);
+            if(list.addItem(product)) {
+                log.info("Product {} added to list {}", product.getTitle(), list.getListName());
+                listClient.updateItem(list);
+            } else {
+                log.info("Product {} already on the list {}", product.getTitle(), list.getListName());
+            }
+        });
     }
 
     public void addProductToAllProductsList(SimpleItem product, ContentListType contentListType, String username) {
@@ -36,10 +40,12 @@ public class ContentListDynamoService {
     }
 
     public void removeProductFromList(String productId, String listId, String username) {
-        ContentListDynamo list = getListById(listId, username);
-        list.removeItem(productId);
-        log.info("Product {} removed from list {}", productId, list.getListName());
-        listClient.updateItem(list);
+        repeatOnConflict(() -> {
+            ContentListDynamo list = getLatestListById(listId, username);
+            list.removeItem(productId);
+            log.info("Product {} removed from list {}", productId, list.getListName());
+            listClient.updateItem(list);
+        });
     }
 
     public ContentListDynamo createContentList(String listName, String username, ContentListType contentListType, boolean isAllContentList) {
@@ -90,8 +96,11 @@ public class ContentListDynamoService {
     }
 
     public void renameList(String listId, String newListName, String username) {
-        ContentListDynamo list = getListById(listId, username);
-        listClient.saveItem(list.withListName(newListName));
+        repeatOnConflict(() -> listClient.saveItem(getLatestListById(listId, username).withListName(newListName)));
+    }
+
+    private ContentListDynamo getLatestListById(String listId, String username) {
+        return listClient.getLatestItemById(username, listId).orElseThrow(NoListWithSuchIdException::new);
     }
 
 }

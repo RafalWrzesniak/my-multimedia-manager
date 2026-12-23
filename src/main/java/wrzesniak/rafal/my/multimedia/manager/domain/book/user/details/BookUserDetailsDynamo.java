@@ -2,6 +2,7 @@ package wrzesniak.rafal.my.multimedia.manager.domain.book.user.details;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.*;
+import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
@@ -25,6 +26,7 @@ public class BookUserDetailsDynamo extends ProductUserDetailsAbstract<BookUserDe
     private BookFormat bookFormat;
     private LocalDateTime createdOn;
     private LocalDateTime updatedOn;
+    private Long version;
 
     public BookUserDetailsDynamo(String username, String bookId) {
         this.username = username;
@@ -51,6 +53,12 @@ public class BookUserDetailsDynamo extends ProductUserDetailsAbstract<BookUserDe
     @Override
     public BookUserDetailsDynamo withFinishedOn(LocalDate localDate) {
         return this.withReadOn(localDate);
+    }
+
+    @JsonIgnore
+    @DynamoDbVersionAttribute
+    public Long getVersion() {
+        return version;
     }
 
     @Override
