@@ -1,0 +1,5 @@
+# Local runs only. On AWS (profile prod) this auto-configuration has to stay on.
+# It replaces Tomcat with the Lambda library's own container, so locally the application would start and exit at once.
+spring:
+  autoconfigure:
+    exclude: org.springframework.cloud.function.serverless.web.ServerlessAutoConfiguration
